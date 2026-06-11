@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-
+import 'package:table_calendar/table_calendar.dart';
 import '../models/ride_request.dart';
 import '../theme/app_theme.dart';
+import 'ride_details_page.dart';
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key, required this.rides});
@@ -13,120 +14,131 @@ class CalendarPage extends StatefulWidget {
 }
 
 class _CalendarPageState extends State<CalendarPage> {
-  String selectedMonth = 'Mon';
-  String selectedYear = '2026';
+  CalendarFormat _calendarFormat = CalendarFormat.month;
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDay;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDay = _focusedDay;
+  }
+
+  List<RideRequest> _getRidesForDay(DateTime day) {
+    return widget.rides.where((ride) {
+      final rideDate = ride.dateTime;
+      return rideDate.year == day.year &&
+          rideDate.month == day.month &&
+          rideDate.day == day.day;
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Center(
-            child: Text(
-              'Weekly Rides',
-              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _picker(
-                value: selectedMonth,
-                items: const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-                onChanged: (value) => setState(() => selectedMonth = value),
-              ),
-              const SizedBox(width: 10),
-              _picker(
-                value: selectedYear,
-                items: const ['2025', '2026', '2027'],
-                onChanged: (value) => setState(() => selectedYear = value),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Divider(color: AppTheme.primaryGreen, thickness: 1.5),
-          const SizedBox(height: 8),
-          Expanded(
-            child: ListView.builder(
-              itemCount: widget.rides.length,
-              itemBuilder: (_, index) {
-                final ride = widget.rides[index];
-                return ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          ride.participantName,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 21,
-                            decoration: TextDecoration.underline,
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        ride.status == RideStatus.assigned
-                            ? Icons.check_circle
-                            : Icons.warning_amber_rounded,
-                        color: ride.status == RideStatus.assigned
-                            ? Colors.green
-                            : Colors.orange,
-                      ),
-                    ],
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text('${ride.pickupTime}\n${ride.dropoffTime}'),
-                  ),
-                  children: [
-                    ListTile(
-                      title: Text('Date: ${ride.dateLabel}'),
-                      subtitle: Text(
-                        'Driver: ${ride.driverName ?? "Unassigned"}\n'
-                        'From: ${ride.fromAddress}\n'
-                        'To: ${ride.toAddress}\n'
-                        'Reason: ${ride.reason}',
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    final ridesForSelectedDay = _getRidesForDay(_selectedDay ?? _focusedDay);
 
-  Widget _picker({
-    required String value,
-    required List<String> items,
-    required ValueChanged<String> onChanged,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.black26),
-        borderRadius: BorderRadius.circular(8),
-        color: Colors.white,
-      ),
-      child: DropdownButton<String>(
-        value: value,
-        underline: const SizedBox.shrink(),
-        items: items
-            .map((item) => DropdownMenuItem(value: item, child: Text(item)))
-            .toList(),
-        onChanged: (value) {
-          if (value != null) {
-            onChanged(value);
-          }
-        },
-      ),
+    return Column(
+      children: [
+        TableCalendar<RideRequest>(
+          firstDay: DateTime.utc(2024, 1, 1),
+          lastDay: DateTime.utc(2030, 12, 31),
+          focusedDay: _focusedDay,
+          calendarFormat: _calendarFormat,
+          selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+          onDaySelected: (selectedDay, focusedDay) {
+            setState(() {
+              _selectedDay = selectedDay;
+              _focusedDay = focusedDay;
+            });
+          },
+          onFormatChanged: (format) {
+            if (_calendarFormat != format) {
+              setState(() {
+                _calendarFormat = format;
+              });
+            }
+          },
+          onPageChanged: (focusedDay) {
+            _focusedDay = focusedDay;
+          },
+          eventLoader: _getRidesForDay,
+          calendarStyle: const CalendarStyle(
+            todayDecoration: BoxDecoration(
+              color: AppTheme.primaryGreen,
+              shape: BoxShape.circle,
+            ),
+            selectedDecoration: BoxDecoration(
+              color: Colors.blueAccent,
+              shape: BoxShape.circle,
+            ),
+            markerDecoration: BoxDecoration(
+              color: Colors.orangeAccent,
+              shape: BoxShape.circle,
+            ),
+            markersMaxCount: 3,
+          ),
+          headerStyle: const HeaderStyle(
+            formatButtonVisible: true,
+            titleCentered: true,
+            titleTextStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+          ),
+        ),
+        const Divider(height: 1, thickness: 1),
+        Expanded(
+          child: Container(
+            color: AppTheme.background.withOpacity(0.5),
+            child: ridesForSelectedDay.isEmpty
+                ? const Center(
+                    child: Text(
+                      'No rides scheduled for this day',
+                      style: TextStyle(color: Colors.black38, fontWeight: FontWeight.w500),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(20),
+                    itemCount: ridesForSelectedDay.length,
+                    itemBuilder: (context, index) {
+                      final ride = ridesForSelectedDay[index];
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.03),
+                              blurRadius: 8,
+                            )
+                          ],
+                        ),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                          title: Text(
+                            ride.participantName,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(ride.pickupTime),
+                          trailing: Icon(
+                            ride.status == RideStatus.assigned
+                                ? Icons.check_circle
+                                : Icons.warning_amber_rounded,
+                            color: ride.status == RideStatus.assigned
+                                ? AppTheme.primaryGreen
+                                : Colors.orange,
+                          ),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => RideDetailsPage(ride: ride)),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+      ],
     );
   }
 }

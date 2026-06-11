@@ -37,6 +37,20 @@ class RideRequest {
   final RideStatus status;
   final String? requesterUid;
 
+  DateTime get dateTime {
+    try {
+      final parts = dateLabel.split('/');
+      if (parts.length == 3) {
+        return DateTime(
+          int.parse(parts[2]), // Year
+          int.parse(parts[0]), // Month
+          int.parse(parts[1]), // Day
+        );
+      }
+    } catch (_) {}
+    return DateTime.now();
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'participantName': participantName,

@@ -18,6 +18,7 @@ class RideDetailsPage extends StatefulWidget {
 class _RideDetailsPageState extends State<RideDetailsPage> {
   late ConfettiController _confettiController;
   bool _isAccepting = false;
+  bool _isCancelling = false;
   bool _locallyAccepted = false; // Prevents double acceptance
   final RideService _rideService = RideService();
   final AuthService _authService = AuthService();
@@ -68,6 +69,23 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+    }
+  }
+
+  void _handleCancel() async {
+    setState(() => _isCancelling = true);
+    await _rideService.cancelRide(widget.ride.id, widget.ride.requesterUid);
+    setState(() => _isCancelling = false);
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ride request cancelled successfully.'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context); // Go back after cancelling
     }
   }
 
@@ -158,12 +176,33 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                 : const Text('Accept This Ride', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                             ),
                           ),
+                        if (isMyRide)
+                          SizedBox(
+                            width: double.infinity,
+                            height: 60,
+                            child: OutlinedButton(
+                              onPressed: _isCancelling ? null : _handleCancel,
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: Colors.redAccent, width: 2),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                              ),
+                              child: _isCancelling 
+                                ? const CircularProgressIndicator(color: Colors.redAccent)
+                                : const Text(
+                                    'Cancel My Ride',
+                                    style: TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w800),
+                                  ),
+                            ),
+                          ),
                         if (isMyRide && ride.status == RideStatus.unassigned)
-                          const Center(
-                            child: Text(
-                              'This is your request. You cannot accept your own ride.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.black45, fontWeight: FontWeight.w500),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 16),
+                            child: Center(
+                              child: Text(
+                                'You cannot accept your own ride.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.black45, fontWeight: FontWeight.w500),
+                              ),
                             ),
                           ),
                       ],

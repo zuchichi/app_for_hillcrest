@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../pages/help_page.dart';
 import '../pages/intro_page.dart';
+import '../pages/my_rides_page.dart';
 import '../pages/request_manage_ride_page.dart';
 import '../pages/settings_page.dart';
 import '../theme/app_theme.dart';
@@ -93,6 +94,19 @@ class AppDrawer extends StatelessWidget {
                           context,
                           MaterialPageRoute<void>(
                             builder: (_) => const RequestManageRidePage(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildDrawerItem(
+                      icon: Icons.history_rounded,
+                      label: 'My Rides',
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MyRidesPage(),
                           ),
                         );
                       },

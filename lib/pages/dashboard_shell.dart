@@ -199,6 +199,16 @@ class _DashboardShellState extends State<DashboardShell> {
                           ),
                         ),
                         IconButton(
+                          onPressed: () => setState(() => currentTab = 2),
+                          icon: Icon(
+                            currentTab == 2 ? Icons.calendar_month : Icons.calendar_month_outlined,
+                            size: 26,
+                            color: currentTab == 2
+                                ? AppTheme.primaryGreen
+                                : Colors.black54,
+                          ),
+                        ),
+                        IconButton(
                           onPressed: () => Navigator.push(
                             context,
                             MaterialPageRoute<void>(
