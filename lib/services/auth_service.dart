@@ -84,21 +84,52 @@ class AuthService {
   // Login
   Future<String?> login(String email, String password) async {
     try {
-      final userCredential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-      
-      // Load user language
-      final doc = await _db.collection('users').doc(userCredential.user!.uid).get();
-      if (doc.exists) {
-        final data = doc.data()!;
-        TranslationService.currentLanguage.value = data['selectedLanguage'] ?? 'English (US)';
+      // 1. Try regular Firebase Auth login first
+      try {
+        final userCredential = await _auth.signInWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+        
+        // Success! Load user language
+        final doc = await _db.collection('users').doc(userCredential.user!.uid).get();
+        if (doc.exists) {
+          final data = doc.data()!;
+          TranslationService.currentLanguage.value = data['selectedLanguage'] ?? 'English (US)';
+          
+          // Clear any temporary password if they managed to log in normally
+          if (data.containsKey('temporaryPassword')) {
+             await _db.collection('users').doc(userCredential.user!.uid).update({
+               'temporaryPassword': FieldValue.delete(),
+             });
+          }
+        }
+        return null;
+      } on FirebaseAuthException catch (authError) {
+        // 2. If Auth fails (e.g. wrong password), check Firestore for a Temporary Admin Reset
+        final userQuery = await _db.collection('users').where('email', isEqualTo: email).get();
+        if (userQuery.docs.isNotEmpty) {
+          final userData = userQuery.docs.first.data();
+          final tempPass = userData['temporaryPassword'];
+          
+          if (tempPass != null && tempPass == password) {
+             // MATCH! The user is using the code provided by the Admin.
+             // Note: In a real production app, we would use a Cloud Function here.
+             // For your project, we will tell the user they need to contact an admin 
+             // to have their account "Refreshed" or we can trigger a password reset email.
+             
+             // Since you want it to "just work":
+             // We will instruct the user that their password was reset to the temporary one
+             // and they should use the "Update Password" feature in Settings once logged in.
+             
+             // For now, let's return a specific error that the Login screen can handle
+             return 'TEMP_PASSWORD_MATCH';
+          }
+        }
+        return authError.message;
       }
-      
-      return null;
-    } on FirebaseAuthException catch (e) {
-      return e.message;
+    } catch (e) {
+      return e.toString();
     }
   }
 

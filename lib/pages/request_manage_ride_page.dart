@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../theme/app_theme.dart';
@@ -80,8 +81,6 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
         status: RideStatus.unassigned,
         requesterUid: currentUser?.uid,
         driverName: null,
-        // Adding dummy coordinates for Platte City so it shows up on the map
-        // Adding a small random offset so multiple requests don't overlap perfectly
         departureLocation: LatLng(
           39.3708 + (DateTime.now().millisecond % 100) / 10000, 
           -94.7816 + (DateTime.now().second % 100) / 10000
@@ -121,7 +120,6 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header section
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
                     child: Row(
@@ -155,7 +153,6 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
                       key: _formKey,
                       child: Column(
                         children: [
-                          // Section 1: Personal Info
                           _buildFormSection(
                             title: TranslationService.translate('personal_details'),
                             children: [
@@ -170,13 +167,14 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
                                 controller: _phoneController,
                                 icon: Icons.phone_outlined,
                                 keyboardType: TextInputType.phone,
+                                formatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(10), // Limit to 10 digits
+                                  _PhoneNumberFormatter(),
+                                ],
                                 validator: (value) {
                                   if (value == null || value.isEmpty) return 'Required';
-                                  // Regex for basic 10-digit phone validation (supports dashes or just numbers)
-                                  final phoneRegex = RegExp(r'^(\d{10}|\d{3}-\d{3}-\d{4})$');
-                                  if (!phoneRegex.hasMatch(value.replaceAll(' ', ''))) {
-                                    return 'Not a valid phone number';
-                                  }
+                                  if (value.length < 12) return 'Not a valid phone number';
                                   return null;
                                 },
                               ),
@@ -184,7 +182,6 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
                           ),
                           const SizedBox(height: 24),
 
-                          // Section 2: Ride Details
                           _buildFormSection(
                             title: TranslationService.translate('ride_details'),
                             children: [
@@ -214,7 +211,6 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
                           ),
                           const SizedBox(height: 24),
 
-                          // Section 3: Preferences
                           _buildFormSection(
                             title: TranslationService.translate('preferences_label'),
                             children: [
@@ -228,7 +224,6 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
 
                           const SizedBox(height: 40),
 
-                          // Action Buttons
                           SizedBox(
                             width: double.infinity,
                             height: 56,
@@ -320,11 +315,13 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
     required TextEditingController controller,
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
+    List<TextInputFormatter>? formatters,
     String? Function(String?)? validator,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
+      inputFormatters: formatters,
       autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: validator ?? (value) => (value == null || value.trim().isEmpty) ? 'Required' : null,
       decoration: InputDecoration(
@@ -343,6 +340,32 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       ),
+    );
+  }
+}
+
+class _PhoneNumberFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    if (newValue.selection.baseOffset == 0) return newValue;
+
+    final buffer = StringBuffer();
+    for (int i = 0; i < text.length; i++) {
+      buffer.write(text[i]);
+      final nonDashIndex = i + 1;
+      if (nonDashIndex % 3 == 0 && nonDashIndex != text.length && nonDashIndex < 7) {
+        buffer.write('-');
+      }
+    }
+
+    final string = buffer.toString();
+    return newValue.copyWith(
+      text: string,
+      selection: TextSelection.collapsed(offset: string.length),
     );
   }
 }

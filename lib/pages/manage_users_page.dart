@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../theme/app_theme.dart';
 import '../data/translations.dart';
+import 'edit_user_page.dart';
 
 class ManageUsersPage extends StatelessWidget {
   const ManageUsersPage({super.key});
@@ -72,7 +73,18 @@ class ManageUsersPage extends StatelessWidget {
                           ],
                         ),
                         child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => EditUserPage(
+                                  userData: userData,
+                                  userId: users[index].id,
+                                ),
+                              ),
+                            );
+                          },
                           leading: CircleAvatar(
                             backgroundColor: AppTheme.primaryGreen.withOpacity(0.1),
                             child: const Icon(Icons.person, color: AppTheme.primaryGreen),
@@ -82,19 +94,33 @@ class ManageUsersPage extends StatelessWidget {
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(userData['email'] ?? 'No Email'),
-                          trailing: isAdmin 
-                            ? Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.blueAccent.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(8),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isAdmin)
+                                Container(
+                                  margin: const EdgeInsets.only(right: 8),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blueAccent.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Text(
+                                    'ADMIN',
+                                    style: TextStyle(
+                                      color: Colors.blueAccent,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                                 ),
-                                child: const Text(
-                                  'ADMIN',
-                                  style: TextStyle(color: Colors.blueAccent, fontSize: 10, fontWeight: FontWeight.w800),
-                                ),
-                              )
-                            : null,
+                              const Icon(
+                                Icons.settings_outlined,
+                                color: Colors.black26,
+                                size: 20,
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },
