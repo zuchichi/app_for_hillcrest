@@ -24,6 +24,32 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
   final _reasonController = TextEditingController();
   bool _isSubmitting = false;
 
+  Future<void> _selectDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2100),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppTheme.primaryGreen,
+              onPrimary: Colors.white,
+              onSurface: Colors.black87,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() {
+        _dateController.text = "${picked.month}/${picked.day}/${picked.year}";
+      });
+    }
+  }
+
   @override
   void dispose() {
     _dateController.dispose();
@@ -144,6 +170,15 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
                                 controller: _phoneController,
                                 icon: Icons.phone_outlined,
                                 keyboardType: TextInputType.phone,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) return 'Required';
+                                  // Regex for basic 10-digit phone validation (supports dashes or just numbers)
+                                  final phoneRegex = RegExp(r'^(\d{10}|\d{3}-\d{3}-\d{4})$');
+                                  if (!phoneRegex.hasMatch(value.replaceAll(' ', ''))) {
+                                    return 'Not a valid phone number';
+                                  }
+                                  return null;
+                                },
                               ),
                             ],
                           ),
@@ -153,10 +188,15 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
                           _buildFormSection(
                             title: TranslationService.translate('ride_details'),
                             children: [
-                              _buildModernField(
-                                label: TranslationService.translate('ride_date'),
-                                controller: _dateController,
-                                icon: Icons.calendar_today_outlined,
+                              GestureDetector(
+                                onTap: _selectDate,
+                                child: AbsorbPointer(
+                                  child: _buildModernField(
+                                    label: TranslationService.translate('ride_date'),
+                                    controller: _dateController,
+                                    icon: Icons.calendar_today_outlined,
+                                  ),
+                                ),
                               ),
                               const SizedBox(height: 16),
                               _buildModernField(
@@ -280,11 +320,13 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
     required TextEditingController controller,
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
+    String? Function(String?)? validator,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
-      validator: (value) => (value == null || value.trim().isEmpty) ? 'Required' : null,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      validator: validator ?? (value) => (value == null || value.trim().isEmpty) ? 'Required' : null,
       decoration: InputDecoration(
         labelText: label,
         labelStyle: const TextStyle(color: Colors.black45, fontWeight: FontWeight.w500),
