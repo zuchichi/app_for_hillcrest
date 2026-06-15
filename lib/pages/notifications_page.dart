@@ -1,10 +1,41 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../theme/app_theme.dart';
+import '../services/auth_service.dart';
 import 'package:intl/intl.dart';
 
-class NotificationsPage extends StatelessWidget {
+class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
+
+  @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  final AuthService _authService = AuthService();
+  bool _isAdmin = false;
+  String _currentUid = '';
+  StreamSubscription? _userSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentUid = _authService.currentUser?.uid ?? '';
+    _userSub = _authService.userModelStream.listen((user) {
+      if (mounted && user != null) {
+        setState(() {
+          _isAdmin = user.isAdmin;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _userSub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +79,19 @@ class NotificationsPage extends StatelessWidget {
           final archive = <QueryDocumentSnapshot>[];
 
           for (var doc in snapshot.data!.docs) {
-            final timestamp = (doc.data() as Map<String, dynamic>)['timestamp'] as Timestamp?;
+            final data = doc.data() as Map<String, dynamic>;
+            final timestamp = data['timestamp'] as Timestamp?;
+            final targetUid = data['targetUid'];
+            final isAdminOnly = data['isAdminOnly'] ?? false;
+
+            // Visibility filter
+            bool isMe = (targetUid != null && targetUid == _currentUid);
+            bool isGlobal = (targetUid == null);
+            bool canSeeAdmin = isAdminOnly && (_isAdmin || isMe);
+            bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
+
+            if (!(canSeeAdmin || canSeeRegular)) continue;
+
             if (timestamp == null) {
               thisWeek.add(doc);
               continue;

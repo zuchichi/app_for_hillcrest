@@ -120,16 +120,47 @@ class HomePage extends StatelessWidget {
                   ),
 
                   // Rides List
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final name = names[index];
-                        final rideList = byName[name]!;
-                        return _buildParticipantGroup(context, name, rideList);
-                      },
-                      childCount: names.length,
+                  if (names.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 60),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.directions_car_outlined, size: 80, color: Colors.black.withOpacity(0.05)),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'No rides scheduled yet!',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black38,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'When rides are requested, they will show up here.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.black26,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final name = names[index];
+                          final rideList = byName[name]!;
+                          return _buildParticipantGroup(context, name, rideList);
+                        },
+                        childCount: names.length,
+                      ),
                     ),
-                  ),
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
               ),

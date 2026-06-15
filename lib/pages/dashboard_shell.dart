@@ -33,6 +33,8 @@ class _DashboardShellState extends State<DashboardShell> {
   final AuthService _authService = AuthService();
   String? _lastBroadcastId;
   StreamSubscription? _broadcastSubscription;
+  StreamSubscription? _userSubscription;
+  bool _isAdmin = false;
   final DateTime _sessionStartTime = DateTime.now();
   // Initialize to 10 minutes ago so recent messages show up as unread on login
   DateTime _lastReadTimestamp = DateTime.now().subtract(const Duration(minutes: 10));
@@ -41,6 +43,7 @@ class _DashboardShellState extends State<DashboardShell> {
   @override
   void initState() {
     super.initState();
+    _listenForUser();
     _listenForBroadcasts();
     _listenForUnreadCount();
   }
@@ -48,7 +51,18 @@ class _DashboardShellState extends State<DashboardShell> {
   @override
   void dispose() {
     _broadcastSubscription?.cancel();
+    _userSubscription?.cancel();
     super.dispose();
+  }
+
+  void _listenForUser() {
+    _userSubscription = _authService.userModelStream.listen((user) {
+      if (mounted && user != null) {
+        setState(() {
+          _isAdmin = user.isAdmin;
+        });
+      }
+    });
   }
 
   void _listenForUnreadCount() {
@@ -62,9 +76,20 @@ class _DashboardShellState extends State<DashboardShell> {
           final timestamp = (data['timestamp'] as Timestamp?)?.toDate();
           final senderUid = data['senderUid'];
           final currentUid = _authService.currentUser?.uid;
+          final isAdminOnly = data['isAdminOnly'] ?? false;
+          final targetUid = data['targetUid'];
           
           if (senderUid == currentUid) return false;
           if (timestamp == null) return false;
+          
+          // Visibility check
+          bool isMe = (targetUid != null && targetUid == currentUid);
+          bool isGlobal = (targetUid == null);
+          bool canSeeAdmin = isAdminOnly && _isAdmin;
+          bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
+
+          if (!(canSeeAdmin || canSeeRegular)) return false;
+
           return timestamp.isAfter(_lastReadTimestamp);
         }).length;
 
@@ -84,6 +109,7 @@ class _DashboardShellState extends State<DashboardShell> {
         final Timestamp? timestamp = data['timestamp'];
         final String? targetUid = data['targetUid'];
         final String? senderUid = data['senderUid'];
+        final bool isAdminOnly = data['isAdminOnly'] ?? false;
         final String currentUid = _authService.currentUser?.uid ?? '';
         
         // 1. Freshness Check: Only show if sent recently (within last 5 mins)
@@ -98,12 +124,18 @@ class _DashboardShellState extends State<DashboardShell> {
 
         final bool isSender = (senderUid != null && senderUid == currentUid);
 
-        // 2. Targeted Check: 
-        // - If targetUid is null, it's global (everyone sees it)
-        // - If targetUid exists, ONLY that specific user sees it
+        // 2. Visibility Check:
         bool isMe = (targetUid != null && targetUid == currentUid);
         bool isGlobal = (targetUid == null);
-        bool shouldShow = isGlobal || isMe;
+        bool canSeeAdmin = isAdminOnly && _isAdmin;
+        bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
+        
+        // Special case: Requester of password change can see it even if it's "Admin Only"
+        // But the user said "Security alerts should be only for admins... if its a request password change then the person who requested it can also see it"
+        // This implies targetUid is the requester.
+        if (isAdminOnly && isMe) canSeeAdmin = true;
+
+        bool shouldShow = canSeeAdmin || canSeeRegular;
 
         // 3. Duplicate Check
         if (shouldShow && doc.id != _lastBroadcastId) {
@@ -194,10 +226,7 @@ class _DashboardShellState extends State<DashboardShell> {
     return StreamBuilder<List<RideRequest>>(
       stream: _rideService.ridesStream,
       builder: (context, snapshot) {
-        // Fallback to sampleRides if database is empty so the map isn't blank
-        final rides = (snapshot.data == null || snapshot.data!.isEmpty) 
-            ? sampleRides 
-            : snapshot.data!;
+        final rides = snapshot.data ?? [];
         final filteredRides = _applyFilter(rides);
 
         return ValueListenableBuilder(

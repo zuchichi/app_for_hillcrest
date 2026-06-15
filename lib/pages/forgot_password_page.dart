@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
+import '../services/broadcast_service.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -27,6 +28,17 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      
+      // Send security alert to admins
+      // Since user is not logged in, we use a placeholder or system UID for senderUid
+      final BroadcastService broadcastService = BroadcastService();
+      await broadcastService.sendBroadcast(
+        title: 'Security Alert: Password Reset',
+        message: 'A password reset link was requested for account: $email.',
+        senderUid: 'system_auth',
+        isAdminOnly: true,
+      );
+
       setState(() {
         _isLoading = false;
         _emailSent = true;

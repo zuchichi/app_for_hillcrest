@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../data/translations.dart';
 import '../services/auth_service.dart';
+import '../services/broadcast_service.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({super.key});
@@ -30,6 +31,21 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       _currentController.text,
       _newController.text,
     );
+    
+    if (error == null) {
+      final user = _authService.currentUser;
+      final BroadcastService broadcastService = BroadcastService();
+      
+      // Send security alert (Admin sees it, and the user who did it sees it)
+      await broadcastService.sendBroadcast(
+        title: 'Security Notification',
+        message: 'The password for account ${user?.email} was successfully updated.',
+        senderUid: user?.uid ?? 'system',
+        targetUid: user?.uid, 
+        isAdminOnly: true,    
+      );
+    }
+
     setState(() => _isLoading = false);
 
     if (error == null) {

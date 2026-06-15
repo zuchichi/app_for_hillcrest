@@ -45,14 +45,35 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
 
     await _rideService.acceptRide(widget.ride.id, driverName, driverPhone);
 
-    if (widget.ride.requesterUid != null) {
+    final currentUid = _authService.currentUser?.uid ?? '';
+    final requesterUid = widget.ride.requesterUid;
+    final participant = widget.ride.participantName;
+
+    // 1. Public Broadcast (Everyone sees this)
+    await _broadcastService.sendBroadcast(
+      title: 'Ride Community Update',
+      message: 'Good news! The ride for $participant on ${widget.ride.dateLabel} has been claimed by a volunteer driver.',
+      senderUid: currentUid,
+      targetUid: null, // Global
+    );
+
+    // 2. Targeted: Requester (The person who needs the ride)
+    if (requesterUid != null) {
       await _broadcastService.sendBroadcast(
-        title: 'Ride Accepted!',
-        message: 'Your ride request for ${widget.ride.dateLabel} has been accepted by $driverName.',
-        senderUid: _authService.currentUser?.uid ?? '',
-        targetUid: widget.ride.requesterUid, // Targeting the person who requested it
+        title: 'Your Ride is Ready!',
+        message: 'Your ride request for ${widget.ride.dateLabel} has been accepted by $driverName. They will contact you at $driverPhone.',
+        senderUid: currentUid,
+        targetUid: requesterUid,
       );
     }
+
+    // 3. Targeted: Accepter (The driver - for their own history/confirmation)
+    await _broadcastService.sendBroadcast(
+      title: 'Ride Confirmation',
+      message: 'You have successfully accepted the ride for $participant. Thank you for volunteering!',
+      senderUid: currentUid,
+      targetUid: currentUid,
+    );
 
     setState(() {
       _isAccepting = false;
