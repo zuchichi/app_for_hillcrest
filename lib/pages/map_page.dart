@@ -5,6 +5,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../models/ride_request.dart';
 import '../data/translations.dart';
+import '../theme/app_theme.dart';
 
 class MapPage extends StatefulWidget {
   const MapPage({super.key, required this.rides});
@@ -58,71 +59,89 @@ class _MapPageState extends State<MapPage> {
     return ValueListenableBuilder(
       valueListenable: TranslationService.currentLanguage,
       builder: (context, lang, _) {
-        return Column(
-          children: [
-            Expanded(
-              flex: 6,
-              child: isDesktop 
-                ? _buildDesktopPlaceholder() // Show this on Linux
-                : GoogleMap(
-                    initialCameraPosition: const CameraPosition(
-                      target: LatLng(39.3708, -94.7816), // Centered at Platte City, MO
-                      zoom: 12.0,
-                    ),
-                    markers: pins,
-                    mapType: MapType.normal,
-                    myLocationEnabled: true,
-                    myLocationButtonEnabled: true,
-                    zoomControlsEnabled: true,
-                    zoomGesturesEnabled: true,
-                    scrollGesturesEnabled: true,
-                    tiltGesturesEnabled: true,
-                    rotateGesturesEnabled: true,
-                    onMapCreated: (controller) => mapController = controller,
-                  ),
-            ),
-            Expanded(
-              flex: 4,
-              child: Container(
-                color: Colors.white,
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                child: selectedRide == null
-                    ? Center(
-                        child: Text(
-                          TranslationService.translate('map_tap_pin'),
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                      )
-                    : SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              selectedRide!.participantName,
-                              style: const TextStyle(
-                                fontSize: 42,
-                                fontWeight: FontWeight.w700,
+        return RefreshIndicator(
+          onRefresh: () async {
+            await Future.delayed(const Duration(milliseconds: 800));
+          },
+          color: AppTheme.primaryGreen,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                child: SizedBox(
+                  height: constraints.maxHeight,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        flex: 6,
+                        child: isDesktop 
+                          ? _buildDesktopPlaceholder() // Show this on Linux
+                          : GoogleMap(
+                              initialCameraPosition: const CameraPosition(
+                                target: LatLng(39.3708, -94.7816), // Centered at Platte City, MO
+                                zoom: 12.0,
                               ),
+                              markers: pins,
+                              mapType: MapType.normal,
+                              myLocationEnabled: true,
+                              myLocationButtonEnabled: true,
+                              zoomControlsEnabled: true,
+                              zoomGesturesEnabled: true,
+                              scrollGesturesEnabled: true,
+                              tiltGesturesEnabled: true,
+                              rotateGesturesEnabled: true,
+                              onMapCreated: (controller) => mapController = controller,
                             ),
-                            const SizedBox(height: 8),
-                            _detailRow(Icons.calendar_month, selectedRide!.dateLabel),
-                            _detailRow(Icons.call_outlined, selectedRide!.phone),
-                            _detailRow(Icons.arrow_forward, selectedRide!.fromAddress),
-                            _detailRow(Icons.arrow_back, selectedRide!.toAddress),
-                            _detailRow(Icons.access_time, selectedRide!.pickupTime),
-                            _detailRow(Icons.help_outline, selectedRide!.reason),
-                            _detailRow(
-                              Icons.person_outline,
-                              '${selectedRide!.driverName ?? "No driver assigned"} will pick you up',
-                            ),
-                            _detailRow(Icons.phone, selectedRide!.driverPhone ?? "No phone available"),
-                          ],
+                      ),
+                      Expanded(
+                        flex: 4,
+                        child: Container(
+                          color: Colors.white,
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          child: selectedRide == null
+                              ? Center(
+                                  child: Text(
+                                    TranslationService.translate('map_tap_pin'),
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                )
+                              : SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        selectedRide!.participantName,
+                                        style: const TextStyle(
+                                          fontSize: 42,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      _detailRow(Icons.calendar_month, selectedRide!.dateLabel),
+                                      _detailRow(Icons.call_outlined, selectedRide!.phone),
+                                      _detailRow(Icons.arrow_forward, selectedRide!.fromAddress),
+                                      _detailRow(Icons.arrow_back, selectedRide!.toAddress),
+                                      _detailRow(Icons.access_time, selectedRide!.pickupTime),
+                                      _detailRow(Icons.help_outline, selectedRide!.reason),
+                                      _detailRow(
+                                        Icons.person_outline,
+                                        '${selectedRide!.driverName ?? "No driver assigned"} will pick you up',
+                                      ),
+                                      _detailRow(Icons.phone, selectedRide!.driverPhone ?? "No phone available"),
+                                    ],
+                                  ),
+                                ),
                         ),
                       ),
-              ),
-            ),
-          ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         );
       },
     );

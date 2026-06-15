@@ -30,144 +30,154 @@ class HomePage extends StatelessWidget {
         return ValueListenableBuilder(
           valueListenable: TranslationService.currentLanguage,
           builder: (context, lang, _) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: CustomScrollView(
-                physics: const BouncingScrollPhysics(),
-                slivers: [
-                  // Header Section
-                  SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  TranslationService.translate('welcome_back'),
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    color: Colors.black54,
-                                    fontWeight: FontWeight.w500,
+            return RefreshIndicator(
+              onRefresh: () async {
+                // Since we use streams, it's already live. 
+                // We add a delay for user feedback/satisfaction.
+                await Future.delayed(const Duration(milliseconds: 800));
+              },
+              color: AppTheme.primaryGreen,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  slivers: [
+                    // Header Section
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    TranslationService.translate('welcome_back'),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.black54,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  displayName,
-                                  style: const TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.black87,
+                                  Text(
+                                    displayName,
+                                    style: const TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.black87,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            Container(
-                              height: 50,
-                              width: 50,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.05),
-                                    blurRadius: 10,
-                                  )
                                 ],
                               ),
-                              padding: const EdgeInsets.all(8),
-                              child: Image.asset(
-                                'lib/assets/hillcrest-logo.png',
-                                fit: BoxFit.contain,
+                              Container(
+                                height: 50,
+                                width: 50,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.05),
+                                      blurRadius: 10,
+                                    )
+                                  ],
+                                ),
+                                padding: const EdgeInsets.all(8),
+                                child: Image.asset(
+                                  'lib/assets/hillcrest-logo.png',
+                                  fit: BoxFit.contain,
+                                ),
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          // Stats Row
+                          Row(
+                            children: [
+                              _buildStatCard(
+                                TranslationService.translate('total_rides'),
+                                rides.length.toString(),
+                                Icons.directions_car_filled_rounded,
+                                Colors.blueAccent,
+                              ),
+                              const SizedBox(width: 16),
+                              _buildStatCard(
+                                TranslationService.translate('assigned'),
+                                rides.where((r) => r.status == RideStatus.assigned).length.toString(),
+                                Icons.check_circle_rounded,
+                                AppTheme.primaryGreen,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 32),
+                          Text(
+                            TranslationService.translate('upcoming_schedule'),
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black87,
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        // Stats Row
-                        Row(
-                          children: [
-                            _buildStatCard(
-                              TranslationService.translate('total_rides'),
-                              rides.length.toString(),
-                              Icons.directions_car_filled_rounded,
-                              Colors.blueAccent,
-                            ),
-                            const SizedBox(width: 16),
-                            _buildStatCard(
-                              TranslationService.translate('assigned'),
-                              rides.where((r) => r.status == RideStatus.assigned).length.toString(),
-                              Icons.check_circle_rounded,
-                              AppTheme.primaryGreen,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 32),
-                        Text(
-                          TranslationService.translate('upcoming_schedule'),
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black87,
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
+                    ),
+
+                    // Rides List
+                    if (names.isEmpty)
+                      SliverToBoxAdapter(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 60),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.directions_car_outlined, size: 80, color: Colors.black.withOpacity(0.05)),
+                              const SizedBox(height: 16),
+                              const Text(
+                                'No rides scheduled yet!',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.black38,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'When rides are requested, they will show up here.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.black26,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 16),
-                      ],
-                    ),
-                  ),
-
-                  // Rides List
-                  if (names.isEmpty)
-                    SliverToBoxAdapter(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 60),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.directions_car_outlined, size: 80, color: Colors.black.withOpacity(0.05)),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'No rides scheduled yet!',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black38,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'When rides are requested, they will show up here.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.black26,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                      )
+                    else
+                      SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final name = names[index];
+                            final rideList = byName[name]!;
+                            return _buildParticipantGroup(context, name, rideList);
+                          },
+                          childCount: names.length,
                         ),
                       ),
-                    )
-                  else
-                    SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final name = names[index];
-                          final rideList = byName[name]!;
-                          return _buildParticipantGroup(context, name, rideList);
-                        },
-                        childCount: names.length,
-                      ),
-                    ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                ],
+                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                  ],
+                ),
               ),
             );
           },
         );
-      }
+      },
     );
   }
 

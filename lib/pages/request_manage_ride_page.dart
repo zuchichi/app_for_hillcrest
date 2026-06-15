@@ -115,10 +115,17 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
         return Scaffold(
           backgroundColor: AppTheme.background,
           body: SafeArea(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await Future.delayed(const Duration(milliseconds: 800));
+              },
+              color: AppTheme.primaryGreen,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
@@ -271,10 +278,11 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
               ),
             ),
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
 
   Widget _buildFormSection({required String title, required List<Widget> children}) {
     return Container(

@@ -106,22 +106,31 @@ class _NotificationsPageState extends State<NotificationsPage> {
             }
           }
 
-          return CustomScrollView(
-            slivers: [
-              if (thisWeek.isNotEmpty) ...[
-                _buildSectionHeader('This Week'),
-                _buildNotificationList(thisWeek),
+          return RefreshIndicator(
+            onRefresh: () async {
+              await Future.delayed(const Duration(milliseconds: 800));
+            },
+            color: AppTheme.primaryGreen,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              slivers: [
+                if (thisWeek.isNotEmpty) ...[
+                  _buildSectionHeader('This Week'),
+                  _buildNotificationList(thisWeek),
+                ],
+                if (thisMonth.isNotEmpty) ...[
+                  _buildSectionHeader('Earlier this Month'),
+                  _buildNotificationList(thisMonth),
+                ],
+                if (archive.isNotEmpty) ...[
+                  _buildSectionHeader('Archive (Older than 30 days)'),
+                  _buildNotificationList(archive),
+                ],
+                const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
               ],
-              if (thisMonth.isNotEmpty) ...[
-                _buildSectionHeader('Earlier this Month'),
-                _buildNotificationList(thisMonth),
-              ],
-              if (archive.isNotEmpty) ...[
-                _buildSectionHeader('Archive (Older than 30 days)'),
-                _buildNotificationList(archive),
-              ],
-              const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
-            ],
+            ),
           );
         },
       ),

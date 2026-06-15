@@ -87,55 +87,72 @@ class _CalendarPageState extends State<CalendarPage> {
         Expanded(
           child: Container(
             color: AppTheme.background.withOpacity(0.5),
-            child: ridesForSelectedDay.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No rides scheduled for this day',
-                      style: TextStyle(color: Colors.black38, fontWeight: FontWeight.w500),
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await Future.delayed(const Duration(milliseconds: 800));
+              },
+              color: AppTheme.primaryGreen,
+              child: ridesForSelectedDay.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      children: const [
+                        SizedBox(height: 100),
+                        Center(
+                          child: Text(
+                            'No rides scheduled for this day',
+                            style: TextStyle(color: Colors.black38, fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.all(20),
+                      itemCount: ridesForSelectedDay.length,
+                      itemBuilder: (context, index) {
+                        final ride = ridesForSelectedDay[index];
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.03),
+                                blurRadius: 8,
+                              )
+                            ],
+                          ),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                            title: Text(
+                              ride.participantName,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(ride.pickupTime),
+                            trailing: Icon(
+                              ride.status == RideStatus.assigned
+                                  ? Icons.check_circle
+                                  : Icons.warning_amber_rounded,
+                              color: ride.status == RideStatus.assigned
+                                  ? AppTheme.primaryGreen
+                                  : Colors.orange,
+                            ),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => RideDetailsPage(ride: ride)),
+                              );
+                            },
+                          ),
+                        );
+                      },
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: ridesForSelectedDay.length,
-                    itemBuilder: (context, index) {
-                      final ride = ridesForSelectedDay[index];
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.03),
-                              blurRadius: 8,
-                            )
-                          ],
-                        ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                          title: Text(
-                            ride.participantName,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          subtitle: Text(ride.pickupTime),
-                          trailing: Icon(
-                            ride.status == RideStatus.assigned
-                                ? Icons.check_circle
-                                : Icons.warning_amber_rounded,
-                            color: ride.status == RideStatus.assigned
-                                ? AppTheme.primaryGreen
-                                : Colors.orange,
-                          ),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => RideDetailsPage(ride: ride)),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  ),
+            ),
           ),
         ),
       ],
