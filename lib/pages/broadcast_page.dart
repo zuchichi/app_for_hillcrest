@@ -41,9 +41,6 @@ class _BroadcastPageState extends State<BroadcastPage> {
 
     if (mounted) {
       if (error == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Announcement broadcasted to all users!')),
-        );
         Navigator.pop(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(

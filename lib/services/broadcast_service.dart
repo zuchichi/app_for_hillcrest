@@ -9,6 +9,7 @@ class BroadcastService {
     required String message,
     required String senderUid,
     String? targetUid,
+    bool isAdminOnly = false,
   }) async {
     try {
       await _db.collection('broadcasts').add({
@@ -16,6 +17,7 @@ class BroadcastService {
         'message': message,
         'senderUid': senderUid,
         'targetUid': targetUid, // null means global broadcast
+        'isAdminOnly': isAdminOnly,
         'timestamp': FieldValue.serverTimestamp(),
       });
       return null;

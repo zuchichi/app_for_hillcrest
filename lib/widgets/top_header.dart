@@ -7,10 +7,12 @@ class TopHeader extends StatelessWidget {
     super.key,
     required this.onSearchChanged,
     required this.hint,
+    this.action,
   });
 
   final ValueChanged<String> onSearchChanged;
   final String hint;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +42,7 @@ class TopHeader extends StatelessWidget {
               ),
             ),
           ),
+          if (action != null) action!,
         ],
       ),
     );

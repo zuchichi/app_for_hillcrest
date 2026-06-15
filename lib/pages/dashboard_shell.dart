@@ -16,6 +16,7 @@ import 'calendar_page.dart';
 import 'home_page.dart';
 import 'map_page.dart';
 import 'request_manage_ride_page.dart';
+import 'notifications_page.dart';
 
 class DashboardShell extends StatefulWidget {
   const DashboardShell({super.key});
@@ -33,17 +34,45 @@ class _DashboardShellState extends State<DashboardShell> {
   String? _lastBroadcastId;
   StreamSubscription? _broadcastSubscription;
   final DateTime _sessionStartTime = DateTime.now();
+  // Initialize to 10 minutes ago so recent messages show up as unread on login
+  DateTime _lastReadTimestamp = DateTime.now().subtract(const Duration(minutes: 10));
+  int _unreadCount = 0;
 
   @override
   void initState() {
     super.initState();
     _listenForBroadcasts();
+    _listenForUnreadCount();
   }
 
   @override
   void dispose() {
     _broadcastSubscription?.cancel();
     super.dispose();
+  }
+
+  void _listenForUnreadCount() {
+    FirebaseFirestore.instance
+        .collection('broadcasts')
+        .snapshots()
+        .listen((snapshot) {
+      if (mounted) {
+        final count = snapshot.docs.where((doc) {
+          final data = doc.data();
+          final timestamp = (data['timestamp'] as Timestamp?)?.toDate();
+          final senderUid = data['senderUid'];
+          final currentUid = _authService.currentUser?.uid;
+          
+          if (senderUid == currentUid) return false;
+          if (timestamp == null) return false;
+          return timestamp.isAfter(_lastReadTimestamp);
+        }).length;
+
+        setState(() {
+          _unreadCount = count;
+        });
+      }
+    });
   }
 
   void _listenForBroadcasts() {
@@ -54,12 +83,20 @@ class _DashboardShellState extends State<DashboardShell> {
 
         final Timestamp? timestamp = data['timestamp'];
         final String? targetUid = data['targetUid'];
+        final String? senderUid = data['senderUid'];
         final String currentUid = _authService.currentUser?.uid ?? '';
         
-        // 1. Freshness Check: Only show if sent AFTER this session started
-        if (timestamp != null && timestamp.toDate().isBefore(_sessionStartTime)) {
-          return;
+        // 1. Freshness Check: Only show if sent recently (within last 5 mins)
+        // This allows for account switching/testing on one device.
+        if (timestamp != null) {
+          final now = DateTime.now();
+          final sentAt = timestamp.toDate();
+          if (sentAt.isBefore(now.subtract(const Duration(minutes: 5)))) {
+            return;
+          }
         }
+
+        final bool isSender = (senderUid != null && senderUid == currentUid);
 
         // 2. Targeted Check: 
         // - If targetUid is null, it's global (everyone sees it)
@@ -71,10 +108,31 @@ class _DashboardShellState extends State<DashboardShell> {
         // 3. Duplicate Check
         if (shouldShow && doc.id != _lastBroadcastId) {
           _lastBroadcastId = doc.id;
-          _showBroadcastNotification(data['title'], data['message']);
           
-          // Also show a system-level phone notification
-          NotificationService.showLocalNotification(data['title'], data['message']);
+          if (isSender) {
+            // Show feedback snackbar first
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Announcement broadcasted to all users!'),
+                backgroundColor: AppTheme.primaryGreen,
+                duration: Duration(seconds: 3),
+              ),
+            );
+
+            // Then show in-app dialog for sender (confirmation) after a slight delay
+            Future.delayed(const Duration(milliseconds: 500), () {
+              if (mounted) {
+                _showBroadcastNotification(
+                  'Announcement Sent!', 
+                  'Your message has been broadcasted to all users:\n\n"${data['message']}"'
+                );
+              }
+            });
+          } else {
+            // Show both for everyone else
+            _showBroadcastNotification(data['title'], data['message']);
+            NotificationService.showLocalNotification(data['title'], data['message']);
+          }
         }
       }
     });
@@ -154,6 +212,50 @@ class _DashboardShellState extends State<DashboardShell> {
                     TopHeader(
                       onSearchChanged: (value) => setState(() => searchTerm = value),
                       hint: TranslationService.translate('search_hint'),
+                      action: Stack(
+                        children: [
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _lastReadTimestamp = DateTime.now();
+                                _unreadCount = 0;
+                              });
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const NotificationsPage(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.notifications_outlined),
+                          ),
+                          if (_unreadCount > 0)
+                            Positioned(
+                              right: 8,
+                              top: 8,
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: const BoxDecoration(
+                                  color: Colors.red,
+                                  shape: BoxShape.circle,
+                                ),
+                                constraints: const BoxConstraints(
+                                  minWidth: 16,
+                                  minHeight: 16,
+                                ),
+                                child: Text(
+                                  '$_unreadCount',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                     Expanded(
                       child: IndexedStack(
