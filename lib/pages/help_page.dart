@@ -355,7 +355,7 @@ class _HelpPageState extends State<HelpPage> with SingleTickerProviderStateMixin
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  '1-800-HILLCREST',
+                  '(816) 858-7717',
                   style: TextStyle(
                     color: AppTheme.primaryGreen,
                     fontWeight: FontWeight.w800,

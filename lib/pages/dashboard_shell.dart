@@ -14,7 +14,6 @@ import '../services/notification_service.dart';
 import '../data/sample_rides.dart';
 import 'calendar_page.dart';
 import 'home_page.dart';
-import 'map_page.dart';
 import 'request_manage_ride_page.dart';
 import 'notifications_page.dart';
 
@@ -35,6 +34,7 @@ class _DashboardShellState extends State<DashboardShell> {
   StreamSubscription? _broadcastSubscription;
   StreamSubscription? _userSubscription;
   bool _isAdmin = false;
+  bool _hasShownCatchUp = false;
   final DateTime _sessionStartTime = DateTime.now();
   // Initialize to 10 minutes ago so recent messages show up as unread on login
   DateTime _lastReadTimestamp = DateTime.now().subtract(const Duration(minutes: 10));
@@ -123,6 +123,7 @@ class _DashboardShellState extends State<DashboardShell> {
         }
 
         final bool isSender = (senderUid != null && senderUid == currentUid);
+        final bool isPastNotification = timestamp != null && timestamp.toDate().isBefore(_sessionStartTime);
 
         // 2. Visibility Check:
         bool isMe = (targetUid != null && targetUid == currentUid);
@@ -131,13 +132,23 @@ class _DashboardShellState extends State<DashboardShell> {
         bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
         
         // Special case: Requester of password change can see it even if it's "Admin Only"
-        // But the user said "Security alerts should be only for admins... if its a request password change then the person who requested it can also see it"
-        // This implies targetUid is the requester.
         if (isAdminOnly && isMe) canSeeAdmin = true;
 
         bool shouldShow = canSeeAdmin || canSeeRegular;
 
-        // 3. Duplicate Check
+        // 3. Catch-up Summary Check
+        if (shouldShow && isPastNotification && !isSender) {
+          if (!_hasShownCatchUp && _unreadCount > 0) {
+            _hasShownCatchUp = true;
+            _showBroadcastNotification(
+              'New Notifications', 
+              'You have $_unreadCount new messages since you were last here. Tap the bell icon at the top to view them.'
+            );
+          }
+          return;
+        }
+
+        // 4. Duplicate Check
         if (shouldShow && doc.id != _lastBroadcastId) {
           _lastBroadcastId = doc.id;
           
@@ -290,9 +301,8 @@ class _DashboardShellState extends State<DashboardShell> {
                       child: IndexedStack(
                         index: currentTab,
                         children: [
-                          MapPage(rides: filteredRides),
-                          HomePage(rides: filteredRides),
                           CalendarPage(rides: filteredRides),
+                          HomePage(rides: filteredRides),
                         ],
                       ),
                     ),
@@ -312,7 +322,7 @@ class _DashboardShellState extends State<DashboardShell> {
                         IconButton(
                           onPressed: () => setState(() => currentTab = 0),
                           icon: Icon(
-                            currentTab == 0 ? Icons.place : Icons.place_outlined,
+                            currentTab == 0 ? Icons.calendar_today : Icons.calendar_today_outlined,
                             size: 26,
                             color: currentTab == 0
                                 ? AppTheme.primaryGreen
@@ -325,16 +335,6 @@ class _DashboardShellState extends State<DashboardShell> {
                             currentTab == 1 ? Icons.home_rounded : Icons.home_outlined,
                             size: 26,
                             color: currentTab == 1
-                                ? AppTheme.primaryGreen
-                                : Colors.black54,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => setState(() => currentTab = 2),
-                          icon: Icon(
-                            currentTab == 2 ? Icons.calendar_today : Icons.calendar_today_outlined,
-                            size: 26,
-                            color: currentTab == 2
                                 ? AppTheme.primaryGreen
                                 : Colors.black54,
                           ),
