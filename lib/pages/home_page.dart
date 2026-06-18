@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../data/translations.dart';
 import '../services/auth_service.dart';
 import 'ride_details_page.dart';
+import 'all_rides_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key, required this.rides});
@@ -21,27 +22,20 @@ class HomePage extends StatelessWidget {
     final startOfThisWeek = today.subtract(Duration(days: today.weekday % 7));
     final startOfLastWeek = startOfThisWeek.subtract(const Duration(days: 7));
 
-    final thisWeekRides = <RideRequest>[];
-    final lastWeekRides = <RideRequest>[];
-    final olderRides = <RideRequest>[];
+    // Calculate end of this week
+    final endOfThisWeek = startOfThisWeek.add(const Duration(days: 7));
 
-    for (final ride in rides) {
+    // Filter for rides in the current week (from today onwards)
+    final thisWeekRides = rides.where((ride) {
       final rideDate = DateTime(ride.dateTime.year, ride.dateTime.month, ride.dateTime.day);
-      
-      if (rideDate.isBefore(startOfLastWeek)) {
-        olderRides.add(ride);
-      } else if (rideDate.isBefore(startOfThisWeek)) {
-        lastWeekRides.add(ride);
-      } else {
-        // This includes current week and future
-        thisWeekRides.add(ride);
-      }
-    }
+      return !rideDate.isBefore(today) && rideDate.isBefore(endOfThisWeek);
+    }).toList();
 
-    // Sort each list by date
+    // Sort by date (ascending)
     thisWeekRides.sort((a, b) => a.dateTime.compareTo(b.dateTime));
-    lastWeekRides.sort((a, b) => b.dateTime.compareTo(a.dateTime)); // Show most recent first for past weeks
-    olderRides.sort((a, b) => b.dateTime.compareTo(a.dateTime));
+
+    // Limit to 10 most recent upcoming rides this week
+    final displayedRides = thisWeekRides.take(10).toList();
 
     return StreamBuilder<UserModel?>(
       stream: AuthService().userModelStream,
@@ -73,27 +67,31 @@ class HomePage extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    TranslationService.translate('welcome_back'),
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      color: Colors.black54,
-                                      fontWeight: FontWeight.w500,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      TranslationService.translate('welcome_back'),
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        color: Colors.black54,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    displayName,
-                                    style: const TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.black87,
+                                    Text(
+                                      displayName,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.black87,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 12),
                               Container(
                                 height: 50,
                                 width: 50,
@@ -124,6 +122,10 @@ class HomePage extends StatelessWidget {
                                 rides.length.toString(),
                                 Icons.directions_car_filled_rounded,
                                 Colors.blueAccent,
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => AllRidesPage(rides: rides)),
+                                ),
                               ),
                               const SizedBox(width: 16),
                               _buildStatCard(
@@ -131,17 +133,28 @@ class HomePage extends StatelessWidget {
                                 rides.where((r) => r.status == RideStatus.assigned).length.toString(),
                                 Icons.check_circle_rounded,
                                 AppTheme.primaryGreen,
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => AllRidesPage(rides: rides.where((r) => r.status == RideStatus.assigned).toList())),
+                                ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 32),
-                          Text(
-                            TranslationService.translate('upcoming_schedule'),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.black87,
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  TranslationService.translate('upcoming_schedule'),
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 16),
                         ],
@@ -180,14 +193,35 @@ class HomePage extends StatelessWidget {
                         ),
                       )
                     else ...[
-                      if (thisWeekRides.isNotEmpty)
-                        _buildSection(context, TranslationService.translate('this_week'), thisWeekRides),
-                      
-                      if (lastWeekRides.isNotEmpty)
-                        _buildSection(context, TranslationService.translate('last_week'), lastWeekRides),
-                      
-                      if (olderRides.isNotEmpty)
-                        _buildSection(context, TranslationService.translate('older_requests'), olderRides),
+                      _buildSection(context, TranslationService.translate('this_week'), displayedRides),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Center(
+                            child: TextButton(
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => AllRidesPage(rides: rides)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    TranslationService.translate('view_all'),
+                                    style: const TextStyle(
+                                      color: AppTheme.primaryGreen,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(Icons.arrow_forward_rounded, size: 18, color: AppTheme.primaryGreen),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                     const SliverToBoxAdapter(child: SizedBox(height: 24)),
                   ],
@@ -227,42 +261,52 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, Color color) {
+  Widget _buildStatCard(String label, String value, IconData icon, Color color, {VoidCallback? onTap}) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(height: 12),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
               ),
-            ),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Colors.black54,
-                fontWeight: FontWeight.w500,
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Icon(icon, color: color, size: 28),
+                  if (onTap != null)
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.black26),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Colors.black54,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -302,19 +346,26 @@ class HomePage extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.access_time_rounded, size: 16, color: Colors.black45),
-                              const SizedBox(width: 6),
-                              Text(
-                                ride.pickupTime,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const Icon(Icons.access_time_rounded, size: 16, color: Colors.black45),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    ride.pickupTime,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(

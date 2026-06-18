@@ -116,7 +116,7 @@ class TranslationService {
       'type_message_hint': 'Type your message here...',
       'send_broadcast_btn': 'Send Broadcast',
       'please_enter_message': 'Please enter a message',
-      'admin_notification_from': 'Admin Notification From',
+      'admin_notification_from': 'Admin Notification From {name}:',
       'user_updated_success': 'User updated successfully',
       'delete_user_title': 'Delete User',
       'delete_user_confirm': 'Are you sure you want to delete this user? This action only removes their data from Firestore.',
@@ -163,6 +163,38 @@ class TranslationService {
       'assigned_rides': 'Assigned Rides',
       'pending_rides': 'Pending Rides',
       'total_rides_given': 'Total Rides Given',
+      'all_requested_rides': 'All Requested Rides',
+      'search_name_address_hint': 'Search name or address...',
+      'select_date': 'Select Date',
+      'filter_by_month': 'Filter by Month',
+      'reset_filters': 'Reset Filters',
+      'no_rides_match_filters': 'No rides match your filters',
+      'view_all': 'View All',
+      'january': 'January', 'february': 'February', 'march': 'March', 'april': 'April',
+      'may': 'May', 'june': 'June', 'july': 'July', 'august': 'August',
+      'september': 'September', 'october': 'October', 'november': 'November', 'december': 'December',
+      'notifications_title': 'Notifications',
+      'no_notifications': 'No notifications yet',
+      'earlier_this_month': 'Earlier this Month',
+      'archive_older_30': 'Archive (Older than 30 days)',
+      'announcement_label': 'Announcement',
+      'close_btn': 'Close',
+      // Dynamic Notification Content
+      'ride_community_update_title': 'Ride Community Update',
+      'ride_community_update_msg': 'Good news! The ride for {participant} on {date} has been claimed by a volunteer driver.',
+      'your_ride_is_ready_title': 'Your Ride is Ready!',
+      'your_ride_is_ready_msg': 'Your ride request for {date} has been accepted by {driver}. They will contact you at {phone}.',
+      'ride_confirmation_title': 'Ride Confirmation',
+      'ride_confirmation_msg': 'You have successfully accepted the ride for {participant}. Thank you for volunteering!',
+      'driver_update_cancelled_title': 'Driver Update: Cancelled',
+      'driver_withdrawn_msg': 'Sorry, the driver who accepted your ride on {date} has cancelled. Your request is now back to pending.',
+      'announcement_sent_title': 'Announcement Sent!',
+      'announcement_sent_msg': 'Your message has been broadcasted to all users:\n\n"{message}"',
+      'ride_requested_title': 'Ride Requested!',
+      'ride_requested_msg': 'Your ride request has been submitted successfully.',
+      'new_notifications_title': 'New Notifications',
+      'new_notifications_msg': 'You have {count} new messages since you were last here. Tap the bell icon at the top to view them.',
+      'dismiss': 'Dismiss',
     },
     'American Spanish': {
       'settings': 'Ajustes',
@@ -276,7 +308,7 @@ class TranslationService {
       'type_message_hint': 'Escriba su mensaje aquí...',
       'send_broadcast_btn': 'Enviar anuncio',
       'please_enter_message': 'Por favor ingrese un mensaje',
-      'admin_notification_from': 'Notificación de administrador de',
+      'admin_notification_from': 'Notificación de administrador de {name}:',
       'user_updated_success': 'Usuario actualizado con éxito',
       'delete_user_title': 'Eliminar usuario',
       'delete_user_confirm': '¿Estás seguro de que quieres eliminar a este usuario? Esta acción solo elimina sus datos de Firestore.',
@@ -323,10 +355,69 @@ class TranslationService {
       'assigned_rides': 'Viajes asignados',
       'pending_rides': 'Viajes pendientes',
       'total_rides_given': 'Total de viajes realizados',
+      'all_requested_rides': 'Todos los viajes solicitados',
+      'search_name_address_hint': 'Buscar nombre o dirección...',
+      'select_date': 'Seleccionar fecha',
+      'filter_by_month': 'Filtrar por mes',
+      'reset_filters': 'Restablecer filtros',
+      'no_rides_match_filters': 'Ningún viaje coincide con sus filtros',
+      'view_all': 'Ver todo',
+      'january': 'Enero', 'february': 'Febrero', 'march': 'Marzo', 'april': 'Abril',
+      'may': 'Mayo', 'june': 'Junio', 'july': 'Julio', 'august': 'Agosto',
+      'september': 'Septiembre', 'october': 'Octubre', 'november': 'Noviembre', 'december': 'Diciembre',
+      'notifications_title': 'Notificaciones',
+      'no_notifications': 'No hay notificaciones aún',
+      'earlier_this_month': 'A principios de este mes',
+      'archive_older_30': 'Archivo (más de 30 días)',
+      'announcement_label': 'Anuncio',
+      'close_btn': 'Cerrar',
+      // Dynamic Notification Content
+      'ride_community_update_title': 'Actualización de la comunidad de viajes',
+      'ride_community_update_msg': '¡Buenas noticias! El viaje de {participant} el {date} ha sido aceptado por un conductor voluntario.',
+      'your_ride_is_ready_title': '¡Tu viaje está listo!',
+      'your_ride_is_ready_msg': 'Tu solicitud de viaje para el {date} ha sido aceptada por {driver}. Se pondrán en contacto contigo en {phone}.',
+      'ride_confirmation_title': 'Confirmación de viaje',
+      'ride_confirmation_msg': 'Has aceptado con éxito el viaje de {participant}. ¡Gracias por ser voluntario!',
+      'driver_update_cancelled_title': 'Actualización del conductor: Cancelado',
+      'driver_withdrawn_msg': 'Lo sentimos, el conductor que aceptó su viaje el {date} ha cancelado. Su solicitud vuelve a estar pendiente.',
+      'announcement_sent_title': '¡Anuncio enviado!',
+      'announcement_sent_msg': 'Tu mensaje ha sido transmitido a todos los usuarios:\n\n"{message}"',
+      'ride_requested_title': '¡Viaje solicitado!',
+      'ride_requested_msg': 'Tu solicitud de viaje ha sido enviada con éxito.',
+      'new_notifications_title': 'Nuevas notificaciones',
+      'new_notifications_msg': 'Tienes {count} mensajes nuevos desde tu última visita. Toca el ícono de la campana en la parte superior para verlos.',
+      'dismiss': 'Descartar',
     },
   };
 
-  static String translate(String key) {
-    return _localizedValues[currentLanguage.value]?[key] ?? key;
+  static String translate(String key, {Map<String, String>? params}) {
+    String value = _localizedValues[currentLanguage.value]?[key] ?? key;
+    if (params != null) {
+      params.forEach((k, v) {
+        value = value.replaceAll('{$k}', v);
+      });
+    }
+    return value;
+  }
+
+  static String parseAndTranslate(String raw) {
+    if (!raw.contains('|')) {
+      return translate(raw);
+    }
+
+    final parts = raw.split('|');
+    final key = parts[0];
+    final paramsStr = parts[1];
+    
+    final Map<String, String> params = {};
+    final paramPairs = paramsStr.split(';');
+    for (var pair in paramPairs) {
+      if (pair.contains(':')) {
+        final pairParts = pair.split(':');
+        params[pairParts[0]] = pairParts[1];
+      }
+    }
+
+    return translate(key, params: params);
   }
 }

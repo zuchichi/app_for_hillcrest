@@ -63,6 +63,33 @@ class _CalendarPageState extends State<CalendarPage> {
             _focusedDay = focusedDay;
           },
           eventLoader: _getRidesForDay,
+          calendarBuilders: CalendarBuilders(
+            markerBuilder: (context, date, events) {
+              if (events.isEmpty) return null;
+              return Positioned(
+                right: 4,
+                bottom: 4,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: const BoxDecoration(
+                    color: Colors.orangeAccent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${events.length}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
           calendarStyle: const CalendarStyle(
             todayDecoration: BoxDecoration(
               color: AppTheme.primaryGreen,
@@ -72,11 +99,6 @@ class _CalendarPageState extends State<CalendarPage> {
               color: Colors.blueAccent,
               shape: BoxShape.circle,
             ),
-            markerDecoration: BoxDecoration(
-              color: Colors.orangeAccent,
-              shape: BoxShape.circle,
-            ),
-            markersMaxCount: 3,
           ),
           headerStyle: const HeaderStyle(
             formatButtonVisible: true,
@@ -132,6 +154,8 @@ class _CalendarPageState extends State<CalendarPage> {
                             contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                             title: Text(
                               ride.participantName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             subtitle: Text(ride.pickupTime),

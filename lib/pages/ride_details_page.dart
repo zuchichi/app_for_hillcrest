@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:confetti/confetti.dart';
 import '../models/ride_request.dart';
 import '../models/user_model.dart';
@@ -56,8 +57,8 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
 
     // 1. Public Broadcast (Everyone sees this)
     await _broadcastService.sendBroadcast(
-      title: 'Ride Community Update',
-      message: 'Good news! The ride for $participant on ${widget.ride.dateLabel} has been claimed by a volunteer driver.',
+      title: 'ride_community_update_title',
+      message: 'ride_community_update_msg|participant:$participant;date:${widget.ride.dateLabel}',
       senderUid: currentUid,
       targetUid: null, // Global
     );
@@ -65,20 +66,12 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     // 2. Targeted: Requester (The person who needs the ride)
     if (requesterUid != null) {
       await _broadcastService.sendBroadcast(
-        title: 'Your Ride is Ready!',
-        message: 'Your ride request for ${widget.ride.dateLabel} has been accepted by $driverName. They will contact you at $driverPhone.',
+        title: 'your_ride_is_ready_title',
+        message: 'your_ride_is_ready_msg|date:${widget.ride.dateLabel};driver:$driverName;phone:$driverPhone',
         senderUid: currentUid,
         targetUid: requesterUid,
       );
     }
-
-    // 3. Targeted: Accepter (The driver - for their own history/confirmation)
-    await _broadcastService.sendBroadcast(
-      title: 'Ride Confirmation',
-      message: 'You have successfully accepted the ride for $participant. Thank you for volunteering!',
-      senderUid: currentUid,
-      targetUid: currentUid,
-    );
 
     setState(() {
       _isAccepting = false;
@@ -131,8 +124,8 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     // Notify the requester
     if (requesterUid != null) {
       await _broadcastService.sendBroadcast(
-        title: 'Driver Update: Cancelled',
-        message: TranslationService.translate('driver_withdrawn_msg').replaceAll('{date}', date),
+        title: 'driver_update_cancelled_title',
+        message: 'driver_withdrawn_msg|date:$date',
         senderUid: currentUid,
         targetUid: requesterUid,
       );
@@ -196,185 +189,199 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
       builder: (context, userSnapshot) {
         final user = userSnapshot.data;
         final String currentUid = user?.uid ?? '';
+        final String currentUserFullName = user?.fullName ?? '';
         final bool isAdmin = user?.isAdmin ?? false;
         
-        final ride = widget.ride;
-        final bool isMyRide = ride.requesterUid == currentUid;
-        final bool isAcceptedByMe = ride.driverUid == currentUid || (_locallyAccepted && currentUid.isNotEmpty);
+        return StreamBuilder<DocumentSnapshot>(
+          stream: FirebaseFirestore.instance.collection('rides').doc(widget.ride.id).snapshots(),
+          builder: (context, rideSnapshot) {
+            final rideData = rideSnapshot.data?.data() as Map<String, dynamic>?;
+            final ride = rideData != null 
+                ? RideRequest.fromMap(widget.ride.id, rideData) 
+                : widget.ride;
 
-        // Hide the button if the ride is already assigned OR if it was just accepted locally
-        // OR if the current user is the one who requested it
-        final bool canAccept = ride.status == RideStatus.unassigned && !_locallyAccepted && !isMyRide;
+            final bool isMyRide = ride.requesterUid == currentUid;
+            
+            // Fallback to name check if UID is missing (for older data)
+            final bool isAcceptedByMe = (ride.driverUid != null && ride.driverUid == currentUid) || 
+                                       (ride.driverUid == null && ride.driverName != null && ride.driverName == currentUserFullName) ||
+                                       (_locallyAccepted && currentUid.isNotEmpty);
 
-        return Scaffold(
-          backgroundColor: AppTheme.background,
-          body: Stack(
-            children: [
-              SafeArea(
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-                            style: IconButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              TranslationService.translate('ride_details'),
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.black87,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (isMyRide || isAdmin)
-                            IconButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => RequestManageRidePage(rideToEdit: ride),
+            // Hide the button if the ride is already assigned OR if it was just accepted locally
+            // OR if the current user is the one who requested it
+            final bool canAccept = ride.status == RideStatus.unassigned && !_locallyAccepted && !isMyRide;
+
+            return Scaffold(
+              backgroundColor: AppTheme.background,
+              body: Stack(
+                children: [
+                  SafeArea(
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                          child: Row(
+                            children: [
+                              IconButton(
+                                onPressed: () => Navigator.pop(context),
+                                icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                );
-                              },
-                              icon: const Icon(Icons.edit_note_rounded, color: AppTheme.primaryGreen),
-                              style: IconButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildInfoSection(TranslationService.translate('participant_label'), ride.participantName, Icons.person_rounded),
-                            const SizedBox(height: 16),
-                            _buildInfoSection(TranslationService.translate('contact_info_label'), ride.phone, Icons.phone_rounded),
-                            const SizedBox(height: 16),
-                            _buildInfoSection(
-                              TranslationService.translate('date_time_label'), 
-                              '${ride.dateLabel}\n${TranslationService.translate('pickup')}: ${ride.pickupTime}', 
-                              Icons.calendar_today_rounded
-                            ),
-                            const SizedBox(height: 16),
-                            _buildInfoSection(TranslationService.translate('route_label'), '${TranslationService.translate('from_label')}: ${ride.fromAddress}\n${TranslationService.translate('to_label')}: ${ride.toAddress}', Icons.map_rounded),
-                            const SizedBox(height: 16),
-                            _buildInfoSection(TranslationService.translate('reason_label'), ride.reason, Icons.help_outline_rounded),
-                            const SizedBox(height: 16),
-                            _buildInfoSection(
-                              TranslationService.translate('status_label'),
-                              (_locallyAccepted || ride.status == RideStatus.assigned) ? TranslationService.translate('assigned') : TranslationService.translate('pending'),
-                              (_locallyAccepted || ride.status == RideStatus.assigned) ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
-                              color: (_locallyAccepted || ride.status == RideStatus.assigned) ? AppTheme.primaryGreen : Colors.orange,
-                            ),
-                            if (_locallyAccepted || ride.status == RideStatus.assigned) ...[
-                              const SizedBox(height: 16),
-                              _buildInfoSection(TranslationService.translate('driver'), ride.driverName ?? TranslationService.translate('home'), Icons.drive_eta_rounded),
-                            ],
-                            const SizedBox(height: 40),
-                            if (canAccept)
-                              SizedBox(
-                                width: double.infinity,
-                                height: 60,
-                                child: ElevatedButton(
-                                  onPressed: _isAccepting ? null : _handleAccept,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.primaryGreen,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                    elevation: 0,
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Text(
+                                  TranslationService.translate('ride_details'),
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.black87,
                                   ),
-                                  child: _isAccepting 
-                                    ? const CircularProgressIndicator(color: Colors.white)
-                                    : Text(TranslationService.translate('accept_ride_btn'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                            if (isAcceptedByMe)
-                              SizedBox(
-                                width: double.infinity,
-                                height: 60,
-                                child: OutlinedButton(
-                                  onPressed: _isWithdrawing ? null : _handleWithdrawAcceptance,
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: Colors.redAccent, width: 2),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                  ),
-                                  child: _isWithdrawing 
-                                    ? const CircularProgressIndicator(color: Colors.redAccent)
-                                    : Text(
-                                        TranslationService.translate('withdraw_acceptance_btn'),
-                                        style: const TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w800),
+                              if (isMyRide || isAdmin)
+                                IconButton(
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => RequestManageRidePage(rideToEdit: ride),
                                       ),
-                                ),
-                              ),
-                            if (isMyRide || isAdmin) ...[
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 60,
-                                child: OutlinedButton(
-                                  onPressed: _isCancelling ? null : _handleCancel,
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: Colors.redAccent, width: 2),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.edit_note_rounded, color: AppTheme.primaryGreen),
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                   ),
-                                  child: _isCancelling 
-                                    ? const CircularProgressIndicator(color: Colors.redAccent)
-                                    : Text(
-                                        TranslationService.translate('cancel_my_ride_btn'),
-                                        style: const TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w800),
-                                      ),
                                 ),
-                              ),
                             ],
-                            if (isMyRide && ride.status == RideStatus.unassigned)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 16),
-                                child: Center(
-                                  child: Text(
-                                    TranslationService.translate('cannot_accept_own_msg'),
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(color: Colors.black45, fontWeight: FontWeight.w500),
-                                  ),
-                                ),
-                              ),
-                          ],
+                          ),
                         ),
-                      ),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildInfoSection(TranslationService.translate('participant_label'), ride.participantName, Icons.person_rounded),
+                                const SizedBox(height: 16),
+                                _buildInfoSection(TranslationService.translate('contact_info_label'), ride.phone, Icons.phone_rounded),
+                                const SizedBox(height: 16),
+                                _buildInfoSection(
+                                  TranslationService.translate('date_time_label'), 
+                                  '${ride.dateLabel}\n${TranslationService.translate('pickup')}: ${ride.pickupTime}', 
+                                  Icons.calendar_today_rounded
+                                ),
+                                const SizedBox(height: 16),
+                                _buildInfoSection(TranslationService.translate('route_label'), '${TranslationService.translate('from_label')}: ${ride.fromAddress}\n${TranslationService.translate('to_label')}: ${ride.toAddress}', Icons.map_rounded),
+                                const SizedBox(height: 16),
+                                _buildInfoSection(TranslationService.translate('reason_label'), ride.reason, Icons.help_outline_rounded),
+                                const SizedBox(height: 16),
+                                _buildInfoSection(
+                                  TranslationService.translate('status_label'),
+                                  (_locallyAccepted || ride.status == RideStatus.assigned) ? TranslationService.translate('assigned') : TranslationService.translate('pending'),
+                                  (_locallyAccepted || ride.status == RideStatus.assigned) ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+                                  color: (_locallyAccepted || ride.status == RideStatus.assigned) ? AppTheme.primaryGreen : Colors.orange,
+                                ),
+                                if (_locallyAccepted || ride.status == RideStatus.assigned) ...[
+                                  const SizedBox(height: 16),
+                                  _buildInfoSection(TranslationService.translate('driver'), ride.driverName ?? TranslationService.translate('home'), Icons.drive_eta_rounded),
+                                ],
+                                const SizedBox(height: 40),
+                                if (canAccept)
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 60,
+                                    child: ElevatedButton(
+                                      onPressed: _isAccepting ? null : _handleAccept,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppTheme.primaryGreen,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                        elevation: 0,
+                                      ),
+                                      child: _isAccepting 
+                                        ? const CircularProgressIndicator(color: Colors.white)
+                                        : Text(TranslationService.translate('accept_ride_btn'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                                    ),
+                                  ),
+                                if (isAcceptedByMe)
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 60,
+                                    child: OutlinedButton(
+                                      onPressed: _isWithdrawing ? null : _handleWithdrawAcceptance,
+                                      style: OutlinedButton.styleFrom(
+                                        side: const BorderSide(color: Colors.redAccent, width: 2),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                      ),
+                                      child: _isWithdrawing 
+                                        ? const CircularProgressIndicator(color: Colors.redAccent)
+                                        : Text(
+                                            TranslationService.translate('withdraw_acceptance_btn'),
+                                            style: const TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w800),
+                                          ),
+                                    ),
+                                  ),
+                                if (isMyRide || isAdmin) ...[
+                                  const SizedBox(height: 12),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 60,
+                                    child: OutlinedButton(
+                                      onPressed: _isCancelling ? null : _handleCancel,
+                                      style: OutlinedButton.styleFrom(
+                                        side: const BorderSide(color: Colors.redAccent, width: 2),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                      ),
+                                      child: _isCancelling 
+                                        ? const CircularProgressIndicator(color: Colors.redAccent)
+                                        : Text(
+                                            TranslationService.translate('cancel_my_ride_btn'),
+                                            style: const TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w800),
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                                if (isMyRide && ride.status == RideStatus.unassigned)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 16),
+                                    child: Center(
+                                      child: Text(
+                                        TranslationService.translate('cannot_accept_own_msg'),
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(color: Colors.black45, fontWeight: FontWeight.w500),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: ConfettiWidget(
+                      confettiController: _confettiController,
+                      blastDirectionality: BlastDirectionality.explosive,
+                      shouldLoop: false,
+                      colors: const [AppTheme.primaryGreen, Colors.blue, Colors.pink, Colors.orange, Colors.purple],
+                    ),
+                  ),
+                ],
               ),
-              Align(
-                alignment: Alignment.topCenter,
-                child: ConfettiWidget(
-                  confettiController: _confettiController,
-                  blastDirectionality: BlastDirectionality.explosive,
-                  shouldLoop: false,
-                  colors: const [AppTheme.primaryGreen, Colors.blue, Colors.pink, Colors.orange, Colors.purple],
-                ),
-              ),
-            ],
-          ),
+            );
+          }
         );
       },
     );

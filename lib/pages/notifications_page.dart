@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../data/translations.dart';
 import 'package:intl/intl.dart';
 
 class NotificationsPage extends StatefulWidget {
@@ -39,101 +40,106 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        title: const Text(
-          'Notifications',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('broadcasts')
-            .orderBy('timestamp', descending: true)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Text(
-                'No notifications yet',
-                style: TextStyle(color: Colors.grey),
-              ),
-            );
-          }
-
-          final now = DateTime.now();
-          final weekAgo = now.subtract(const Duration(days: 7));
-          final thirtyDaysAgo = now.subtract(const Duration(days: 30));
-
-          final thisWeek = <QueryDocumentSnapshot>[];
-          final thisMonth = <QueryDocumentSnapshot>[];
-          final archive = <QueryDocumentSnapshot>[];
-
-          for (var doc in snapshot.data!.docs) {
-            final data = doc.data() as Map<String, dynamic>;
-            final timestamp = data['timestamp'] as Timestamp?;
-            final targetUid = data['targetUid'];
-            final isAdminOnly = data['isAdminOnly'] ?? false;
-
-            // Visibility filter
-            bool isMe = (targetUid != null && targetUid == _currentUid);
-            bool isGlobal = (targetUid == null);
-            bool canSeeAdmin = isAdminOnly && (_isAdmin || isMe);
-            bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
-
-            if (!(canSeeAdmin || canSeeRegular)) continue;
-
-            if (timestamp == null) {
-              thisWeek.add(doc);
-              continue;
-            }
-            final date = timestamp.toDate();
-            if (date.isAfter(weekAgo)) {
-              thisWeek.add(doc);
-            } else if (date.isAfter(thirtyDaysAgo)) {
-              thisMonth.add(doc);
-            } else {
-              archive.add(doc);
-            }
-          }
-
-          return RefreshIndicator(
-            onRefresh: () async {
-              await Future.delayed(const Duration(milliseconds: 800));
-            },
-            color: AppTheme.primaryGreen,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
-              slivers: [
-                if (thisWeek.isNotEmpty) ...[
-                  _buildSectionHeader('This Week'),
-                  _buildNotificationList(thisWeek),
-                ],
-                if (thisMonth.isNotEmpty) ...[
-                  _buildSectionHeader('Earlier this Month'),
-                  _buildNotificationList(thisMonth),
-                ],
-                if (archive.isNotEmpty) ...[
-                  _buildSectionHeader('Archive (Older than 30 days)'),
-                  _buildNotificationList(archive),
-                ],
-                const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
-              ],
+    return ValueListenableBuilder(
+      valueListenable: TranslationService.currentLanguage,
+      builder: (context, lang, _) {
+        return Scaffold(
+          backgroundColor: AppTheme.background,
+          appBar: AppBar(
+            title: Text(
+              TranslationService.translate('notifications_title'),
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-          );
-        },
-      ),
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black,
+            elevation: 0,
+            centerTitle: true,
+          ),
+          body: StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('broadcasts')
+                .orderBy('timestamp', descending: true)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                return Center(
+                  child: Text(
+                    TranslationService.translate('no_notifications'),
+                    style: const TextStyle(color: Colors.grey),
+                  ),
+                );
+              }
+
+              final now = DateTime.now();
+              final weekAgo = now.subtract(const Duration(days: 7));
+              final thirtyDaysAgo = now.subtract(const Duration(days: 30));
+
+              final thisWeek = <QueryDocumentSnapshot>[];
+              final thisMonth = <QueryDocumentSnapshot>[];
+              final archive = <QueryDocumentSnapshot>[];
+
+              for (var doc in snapshot.data!.docs) {
+                final data = doc.data() as Map<String, dynamic>;
+                final timestamp = data['timestamp'] as Timestamp?;
+                final targetUid = data['targetUid'];
+                final isAdminOnly = data['isAdminOnly'] ?? false;
+
+                // Visibility filter
+                bool isMe = (targetUid != null && targetUid == _currentUid);
+                bool isGlobal = (targetUid == null);
+                bool canSeeAdmin = isAdminOnly && (_isAdmin || isMe);
+                bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
+
+                if (!(canSeeAdmin || canSeeRegular)) continue;
+
+                if (timestamp == null) {
+                  thisWeek.add(doc);
+                  continue;
+                }
+                final date = timestamp.toDate();
+                if (date.isAfter(weekAgo)) {
+                  thisWeek.add(doc);
+                } else if (date.isAfter(thirtyDaysAgo)) {
+                  thisMonth.add(doc);
+                } else {
+                  archive.add(doc);
+                }
+              }
+
+              return RefreshIndicator(
+                onRefresh: () async {
+                  await Future.delayed(const Duration(milliseconds: 800));
+                },
+                color: AppTheme.primaryGreen,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  slivers: [
+                    if (thisWeek.isNotEmpty) ...[
+                      _buildSectionHeader(TranslationService.translate('this_week')),
+                      _buildNotificationList(thisWeek),
+                    ],
+                    if (thisMonth.isNotEmpty) ...[
+                      _buildSectionHeader(TranslationService.translate('earlier_this_month')),
+                      _buildNotificationList(thisMonth),
+                    ],
+                    if (archive.isNotEmpty) ...[
+                      _buildSectionHeader(TranslationService.translate('archive_older_30')),
+                      _buildNotificationList(archive),
+                    ],
+                    const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -190,9 +196,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Close',
-              style: TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
+            child: Text(
+              TranslationService.translate('close_btn'),
+              style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -207,8 +213,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         delegate: SliverChildBuilderDelegate(
           (context, index) {
             final data = docs[index].data() as Map<String, dynamic>;
-            final title = data['title'] ?? 'Announcement';
-            final message = data['message'] ?? '';
+            final title = TranslationService.parseAndTranslate(data['title'] ?? 'announcement_label');
+            final message = TranslationService.parseAndTranslate(data['message'] ?? '');
             final timestamp = (data['timestamp'] as Timestamp?)?.toDate();
             final timeStr = timestamp != null
                 ? DateFormat('MMM d, h:mm a').format(timestamp)

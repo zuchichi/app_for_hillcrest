@@ -146,8 +146,8 @@ class _DashboardShellState extends State<DashboardShell> {
           if (!_hasShownCatchUp && _unreadCount > 0) {
             _hasShownCatchUp = true;
             _showBroadcastNotification(
-              'New Notifications', 
-              'You have $_unreadCount new messages since you were last here. Tap the bell icon at the top to view them.'
+              TranslationService.translate('new_notifications_title'), 
+              TranslationService.translate('new_notifications_msg', params: {'count': '$_unreadCount'})
             );
           }
           return;
@@ -157,30 +157,13 @@ class _DashboardShellState extends State<DashboardShell> {
         if (shouldShow && doc.id != _lastBroadcastId) {
           _lastBroadcastId = doc.id;
           
-          if (isSender) {
-            // Show feedback snackbar first
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Announcement broadcasted to all users!'),
-                backgroundColor: AppTheme.primaryGreen,
-                duration: Duration(seconds: 3),
-              ),
-            );
+          if (isSender) return; // Do not show in-app notification popups for the person who sent it
 
-            // Then show in-app dialog for sender (confirmation) after a slight delay
-            Future.delayed(const Duration(milliseconds: 500), () {
-              if (mounted) {
-                _showBroadcastNotification(
-                  'Announcement Sent!', 
-                  'Your message has been broadcasted to all users:\n\n"${data['message']}"'
-                );
-              }
-            });
-          } else {
-            // Show both for everyone else
-            _showBroadcastNotification(data['title'], data['message']);
-            NotificationService.showLocalNotification(data['title'], data['message']);
-          }
+          final translatedTitle = TranslationService.parseAndTranslate(data['title'] ?? 'announcement_label');
+          final translatedMessage = TranslationService.parseAndTranslate(data['message'] ?? '');
+
+          _showBroadcastNotification(translatedTitle, translatedMessage);
+          NotificationService.showLocalNotification(translatedTitle, translatedMessage);
         }
       }
     });
@@ -213,9 +196,9 @@ class _DashboardShellState extends State<DashboardShell> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Dismiss',
-              style: TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
+            child: Text(
+              TranslationService.translate('dismiss'),
+              style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -281,24 +264,32 @@ class _DashboardShellState extends State<DashboardShell> {
                                 Positioned(
                                   right: 8,
                                   top: 8,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.red,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    constraints: const BoxConstraints(
-                                      minWidth: 16,
-                                      minHeight: 16,
-                                    ),
-                                    child: Text(
-                                      '$_unreadCount',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
+                                  child: TweenAnimationBuilder<double>(
+                                    tween: Tween(begin: 0.0, end: 1.0),
+                                    duration: const Duration(milliseconds: 400),
+                                    curve: Curves.elasticOut,
+                                    builder: (context, value, child) {
+                                      return Transform.scale(scale: value, child: child);
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.red,
+                                        shape: BoxShape.circle,
                                       ),
-                                      textAlign: TextAlign.center,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 16,
+                                        minHeight: 16,
+                                      ),
+                                      child: Text(
+                                        '$_unreadCount',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -370,8 +361,8 @@ class _DashboardShellState extends State<DashboardShell> {
                             if (result == true && mounted) {
                               _confettiController.play();
                               NotificationService.showLocalNotification(
-                                'Ride Requested!', 
-                                'Your ride request has been submitted successfully.'
+                                TranslationService.translate('ride_requested_title'), 
+                                TranslationService.translate('ride_requested_msg')
                               );
                             }
                           },

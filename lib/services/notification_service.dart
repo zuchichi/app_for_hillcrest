@@ -64,7 +64,7 @@ class NotificationService {
     );
 
     await _localNotifications.show(
-      DateTime.now().millisecond,
+      DateTime.now().millisecondsSinceEpoch % 100000,
       title,
       message,
       details,

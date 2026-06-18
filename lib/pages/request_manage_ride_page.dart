@@ -199,12 +199,15 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
                             ),
                           ),
                           const SizedBox(width: 16),
-                          Text(
-                            isEditing ? TranslationService.translate('edit_ride_title') : TranslationService.translate('request_ride_title'),
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black87,
+                          Expanded(
+                            child: Text(
+                              isEditing ? TranslationService.translate('edit_ride_title') : TranslationService.translate('request_ride_title'),
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black87,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],

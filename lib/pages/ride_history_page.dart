@@ -62,7 +62,12 @@ class RideHistoryPage extends StatelessWidget {
                         margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
                         child: ListTile(
-                          title: Text(ride.participantName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          title: Text(
+                            ride.participantName,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                           subtitle: Text('${ride.dateLabel} - ${ride.status == RideStatus.assigned ? TranslationService.translate('assigned') : TranslationService.translate('pending')}'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideDetailsPage(ride: ride))),

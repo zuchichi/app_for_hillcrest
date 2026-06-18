@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../data/translations.dart';
 import '../services/auth_service.dart';
+import '../services/test_seeder.dart';
 import '../models/user_model.dart';
 import 'account_details_page.dart';
 import 'change_password_page.dart';
@@ -20,6 +21,31 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   final AuthService _authService = AuthService();
+  final TestSeeder _testSeeder = TestSeeder();
+
+  void _handleSeed(int users, int rides) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Seeding $users users and $rides rides...')),
+    );
+    await _testSeeder.seedData(users, rides);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Seeding complete!')),
+      );
+    }
+  }
+
+  void _handleClearSeed() async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Clearing test data...')),
+    );
+    await _testSeeder.clearTestData();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Test data cleared!')),
+      );
+    }
+  }
 
   void _showDeleteDialog() {
     showDialog(
@@ -251,6 +277,20 @@ class _SettingsPageState extends State<SettingsPage> {
                                     context,
                                     MaterialPageRoute(builder: (_) => const BroadcastPage()),
                                   ),
+                                ),
+                                _buildSettingsItem(
+                                  icon: Icons.bug_report_outlined,
+                                  title: 'Seed Heavy Test Data',
+                                  subtitle: '200 Users / 300 Rides (Scroll for more)',
+                                  iconColor: Colors.deepOrange,
+                                  onTap: () => _handleSeed(200, 300),
+                                ),
+                                _buildSettingsItem(
+                                  icon: Icons.delete_sweep_outlined,
+                                  title: 'Clear ALL Test Data',
+                                  subtitle: 'Remove test_user entries only',
+                                  iconColor: Colors.black54,
+                                  onTap: _handleClearSeed,
                                 ),
                               ],
                             ),

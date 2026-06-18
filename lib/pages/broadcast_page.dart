@@ -32,7 +32,7 @@ class _BroadcastPageState extends State<BroadcastPage> {
     final senderName = userModel?.fullName ?? 'Admin';
 
     final error = await _broadcastService.sendBroadcast(
-      title: '${TranslationService.translate('admin_notification_from')} $senderName:',
+      title: 'admin_notification_from|name:$senderName',
       message: message,
       senderUid: _authService.currentUser?.uid ?? '',
     );

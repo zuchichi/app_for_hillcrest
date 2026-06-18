@@ -277,7 +277,7 @@ class _HelpPageState extends State<HelpPage> with SingleTickerProviderStateMixin
                     hintText: TranslationService.translate('describe_issue'),
                     hintStyle: const TextStyle(color: Colors.black26),
                     filled: true,
-                    fillColor: AppTheme.background.withOpacity(0.5),
+                    fillColor: AppTheme.background.withValues(alpha: 0.5),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide.none,
