@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../data/translations.dart';
 import 'dashboard_shell.dart';
 import 'signup_page.dart';
 import 'forgot_password_page.dart';
@@ -59,7 +60,7 @@ class _LoginSignupPageState extends State<LoginSignupPage>
   Future<void> _handleLogin() async {
     if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in all fields')),
+        SnackBar(content: Text(TranslationService.translate('please_fill_fields'))),
       );
       return;
     }
@@ -85,8 +86,8 @@ class _LoginSignupPageState extends State<LoginSignupPage>
           context: context,
           builder: (context) => AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Text('Login Failed', style: TextStyle(fontWeight: FontWeight.w800)),
-            content: const Text('Wrong email or password. Please check your credentials and try again.'),
+            title: Text(TranslationService.translate('login_failed_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            content: Text(TranslationService.translate('login_failed_msg')),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -126,21 +127,21 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                       ),
                     ),
                     const SizedBox(height: 32),
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Authentication',
-                          style: TextStyle(
+                          TranslationService.translate('auth_title'),
+                          style: const TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.w800,
                             color: Colors.black87,
                           ),
                         ),
-                        SizedBox(height: 8),
+                        const SizedBox(height: 8),
                         Text(
-                          'Sign in to continue to Hillcrest Rides',
-                          style: TextStyle(
+                          TranslationService.translate('auth_subtitle'),
+                          style: const TextStyle(
                             fontSize: 16,
                             color: Colors.black54,
                             fontWeight: FontWeight.w500,
@@ -156,7 +157,7 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                         borderRadius: BorderRadius.circular(28),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
+                            color: Colors.black.withValues(alpha: 0.05),
                             blurRadius: 20,
                             offset: const Offset(0, 10),
                           ),
@@ -167,14 +168,14 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                           TextField(
                             controller: _emailController,
                             decoration: _fieldDecoration(
-                                'Email', Icons.mail_outline),
+                                TranslationService.translate('email_address'), Icons.mail_outline),
                           ),
                           const SizedBox(height: 18),
                           TextField(
                             controller: _passwordController,
                             obscureText: true,
                             decoration: _fieldDecoration(
-                                'Password', Icons.lock_outline),
+                                TranslationService.translate('password'), Icons.lock_outline),
                           ),
                           Align(
                             alignment: Alignment.centerRight,
@@ -185,9 +186,9 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                                   MaterialPageRoute(builder: (_) => const ForgotPasswordPage()),
                                 );
                               },
-                              child: const Text(
-                                'Forgot Password?',
-                                style: TextStyle(
+                              child: Text(
+                                TranslationService.translate('forgot_password_link'),
+                                style: const TextStyle(
                                   color: AppTheme.primaryGreen,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
@@ -211,9 +212,9 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                               ),
                               child: _isLoading 
                                 ? const CircularProgressIndicator(color: Colors.white)
-                                : const Text(
-                                    'Login',
-                                    style: TextStyle(
+                                : Text(
+                                    TranslationService.translate('login_btn'),
+                                    style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -235,16 +236,16 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                           );
                         },
                         child: RichText(
-                          text: const TextSpan(
-                            style: TextStyle(
+                          text: TextSpan(
+                            style: const TextStyle(
                                 color: Colors.black54, fontSize: 15),
                             children: [
                               TextSpan(
-                                text: 'Need an account? ',
+                                text: TranslationService.translate('need_account'),
                               ),
                               TextSpan(
-                                text: 'Sign up',
-                                style: TextStyle(
+                                text: TranslationService.translate('signup_link'),
+                                style: const TextStyle(
                                   color: AppTheme.primaryGreen,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -272,9 +273,9 @@ class _LoginSignupPageState extends State<LoginSignupPage>
         color: Colors.black45,
         fontWeight: FontWeight.w500,
       ),
-      prefixIcon: Icon(icon, color: AppTheme.primaryGreen.withOpacity(0.7)),
+      prefixIcon: Icon(icon, color: AppTheme.primaryGreen.withValues(alpha: 0.7)),
       filled: true,
-      fillColor: AppTheme.background.withOpacity(0.5),
+      fillColor: AppTheme.background.withValues(alpha: 0.5),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide.none,

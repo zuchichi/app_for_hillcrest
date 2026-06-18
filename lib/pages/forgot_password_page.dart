@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../services/broadcast_service.dart';
+import '../data/translations.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -19,7 +20,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     final email = _emailController.text.trim();
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your email address')),
+        SnackBar(content: Text(TranslationService.translate('please_enter_email'))),
       );
       return;
     }
@@ -30,11 +31,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       
       // Send security alert to admins
-      // Since user is not logged in, we use a placeholder or system UID for senderUid
       final BroadcastService broadcastService = BroadcastService();
       await broadcastService.sendBroadcast(
-        title: 'Security Alert: Password Reset',
-        message: 'A password reset link was requested for account: $email.',
+        title: TranslationService.translate('security_alert_title'),
+        message: '${TranslationService.translate('security_alert_msg')} $email.',
         senderUid: 'system_auth',
         isAdminOnly: true,
       );
@@ -80,9 +80,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 ),
               ),
               const SizedBox(height: 32),
-              const Text('Reset Password', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
+              Text(TranslationService.translate('reset_pass_title'), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
-              const Text('Enter your email to receive a reset link', style: TextStyle(fontSize: 16, color: Colors.black54)),
+              Text(TranslationService.translate('reset_pass_subtitle'), style: const TextStyle(fontSize: 16, color: Colors.black54)),
               const SizedBox(height: 40),
               if (!_emailSent) ...[
                 Container(
@@ -92,7 +92,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -104,22 +104,22 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
-                          labelText: 'Email Address',
+                          labelText: TranslationService.translate('email_address'),
                           prefixIcon: const Icon(Icons.mail_outline),
                           filled: true,
-                          fillColor: AppTheme.background.withOpacity(0.5),
+                          fillColor: AppTheme.background.withValues(alpha: 0.5),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.info_outline, size: 14, color: Colors.black38),
-                          SizedBox(width: 8),
+                          const Icon(Icons.info_outline, size: 14, color: Colors.black38),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Please make sure to check your spam folder if you don\'t see the email.',
-                              style: TextStyle(fontSize: 12, color: Colors.black38, fontStyle: FontStyle.italic),
+                              TranslationService.translate('spam_info'),
+                              style: const TextStyle(fontSize: 12, color: Colors.black38, fontStyle: FontStyle.italic),
                             ),
                           ),
                         ],
@@ -137,7 +137,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           ),
                           child: _isLoading 
                             ? const CircularProgressIndicator(color: Colors.white)
-                            : const Text('Send Reset Link', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                            : Text(TranslationService.translate('send_link_btn'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                         ),
                       ),
                     ],
@@ -152,7 +152,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -162,21 +162,21 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     children: [
                       const Icon(Icons.mark_email_read_outlined, size: 64, color: AppTheme.primaryGreen),
                       const SizedBox(height: 24),
-                      const Text(
-                        'Check Your Email',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                      Text(
+                        TranslationService.translate('reset_pass_success_title'),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'A reset link has been sent to ${_emailController.text}. Follow the instructions in the email to set a new password.',
+                        TranslationService.translate('reset_pass_success_msg'),
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 15, color: Colors.black54, height: 1.5),
                       ),
                       const SizedBox(height: 24),
-                      const Text(
-                        'Note: Check your spam folder if you can\'t find the message.',
+                      Text(
+                        TranslationService.translate('spam_folder_note'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: Colors.orange, fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontSize: 13, color: Colors.orange, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 32),
                       SizedBox(
@@ -184,7 +184,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         height: 56,
                         child: TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Return to Login', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppTheme.primaryGreen)),
+                          child: Text(TranslationService.translate('return_to_login'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppTheme.primaryGreen)),
                         ),
                       ),
                     ],

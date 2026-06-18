@@ -39,8 +39,13 @@ class RideService {
     }
   }
 
+  // Update a ride
+  Future<void> updateRide(String rideId, RideRequest ride) async {
+    await _db.collection('rides').doc(rideId).update(ride.toMap());
+  }
+
   // Accept a ride
-  Future<void> acceptRide(String rideId, String driverName, String driverPhone) async {
+  Future<void> acceptRide(String rideId, String driverName, String driverPhone, String driverUid) async {
     final batch = _db.batch();
     
     final rideRef = _db.collection('rides').doc(rideId);
@@ -48,11 +53,32 @@ class RideService {
       'status': 'assigned',
       'driverName': driverName,
       'driverPhone': driverPhone,
+      'driverUid': driverUid,
     });
 
     final statsRef = _db.collection('stats').doc('global');
     batch.set(statsRef, {
       'totalRidesGiven': FieldValue.increment(1),
+    }, SetOptions(merge: true));
+
+    await batch.commit();
+  }
+
+  // Withdraw acceptance of a ride
+  Future<void> unacceptRide(String rideId) async {
+    final batch = _db.batch();
+    
+    final rideRef = _db.collection('rides').doc(rideId);
+    batch.update(rideRef, {
+      'status': 'unassigned',
+      'driverName': FieldValue.delete(),
+      'driverPhone': FieldValue.delete(),
+      'driverUid': FieldValue.delete(),
+    });
+
+    final statsRef = _db.collection('stats').doc('global');
+    batch.set(statsRef, {
+      'totalRidesGiven': FieldValue.increment(-1),
     }, SetOptions(merge: true));
 
     await batch.commit();

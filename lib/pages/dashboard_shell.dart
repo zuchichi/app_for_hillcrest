@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:confetti/confetti.dart';
+
 import '../models/ride_request.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
@@ -11,7 +13,6 @@ import '../services/ride_service.dart';
 import '../services/broadcast_service.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
-import '../data/sample_rides.dart';
 import 'calendar_page.dart';
 import 'home_page.dart';
 import 'request_manage_ride_page.dart';
@@ -39,10 +40,12 @@ class _DashboardShellState extends State<DashboardShell> {
   // Initialize to 10 minutes ago so recent messages show up as unread on login
   DateTime _lastReadTimestamp = DateTime.now().subtract(const Duration(minutes: 10));
   int _unreadCount = 0;
+  late ConfettiController _confettiController;
 
   @override
   void initState() {
     super.initState();
+    _confettiController = ConfettiController(duration: const Duration(seconds: 3));
     _listenForUser();
     _listenForBroadcasts();
     _listenForUnreadCount();
@@ -52,6 +55,7 @@ class _DashboardShellState extends State<DashboardShell> {
   void dispose() {
     _broadcastSubscription?.cancel();
     _userSubscription?.cancel();
+    _confettiController.dispose();
     super.dispose();
   }
 
@@ -102,6 +106,7 @@ class _DashboardShellState extends State<DashboardShell> {
 
   void _listenForBroadcasts() {
     _broadcastSubscription = _broadcastService.latestBroadcasts.listen((snapshot) {
+      if (!mounted) return;
       if (snapshot.docs.isNotEmpty) {
         final doc = snapshot.docs.first;
         final data = doc.data() as Map<String, dynamic>;
@@ -227,7 +232,8 @@ class _DashboardShellState extends State<DashboardShell> {
         .where(
           (ride) =>
               ride.participantName.toLowerCase().contains(q) ||
-              ride.dateLabel.toLowerCase().contains(q),
+              ride.dateLabel.toLowerCase().contains(q) ||
+              ride.pickupTime.toLowerCase().contains(q),
         )
         .toList();
   }
@@ -245,69 +251,82 @@ class _DashboardShellState extends State<DashboardShell> {
           builder: (context, lang, _) {
             return Scaffold(
               drawer: const AppDrawer(),
-              body: SafeArea(
-                bottom: false,
-                child: Column(
-                  children: [
-                    TopHeader(
-                      onSearchChanged: (value) => setState(() => searchTerm = value),
-                      hint: TranslationService.translate('search_hint'),
-                      action: Stack(
-                        children: [
-                          IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _lastReadTimestamp = DateTime.now();
-                                _unreadCount = 0;
-                              });
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const NotificationsPage(),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.notifications_outlined),
-                          ),
-                          if (_unreadCount > 0)
-                            Positioned(
-                              right: 8,
-                              top: 8,
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: Colors.red,
-                                  shape: BoxShape.circle,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
-                                ),
-                                child: Text(
-                                  '$_unreadCount',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
+              body: Stack(
+                children: [
+                  SafeArea(
+                    bottom: false,
+                    child: Column(
+                      children: [
+                        TopHeader(
+                          onSearchChanged: (value) => setState(() => searchTerm = value),
+                          hint: TranslationService.translate('search_hint'),
+                          action: Stack(
+                            children: [
+                              IconButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _lastReadTimestamp = DateTime.now();
+                                    _unreadCount = 0;
+                                  });
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const NotificationsPage(),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.notifications_outlined),
                               ),
-                            ),
-                        ],
-                      ),
+                              if (_unreadCount > 0)
+                                Positioned(
+                                  right: 8,
+                                  top: 8,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.red,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 16,
+                                      minHeight: 16,
+                                    ),
+                                    child: Text(
+                                      '$_unreadCount',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: IndexedStack(
+                            index: currentTab,
+                            children: [
+                              CalendarPage(rides: filteredRides),
+                              HomePage(rides: filteredRides),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    Expanded(
-                      child: IndexedStack(
-                        index: currentTab,
-                        children: [
-                          CalendarPage(rides: filteredRides),
-                          HomePage(rides: filteredRides),
-                        ],
-                      ),
+                  ),
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: ConfettiWidget(
+                      confettiController: _confettiController,
+                      blastDirectionality: BlastDirectionality.explosive,
+                      shouldLoop: false,
+                      colors: const [AppTheme.primaryGreen, Colors.blue, Colors.pink, Colors.orange, Colors.purple],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               bottomNavigationBar: BottomAppBar(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -340,12 +359,22 @@ class _DashboardShellState extends State<DashboardShell> {
                           ),
                         ),
                         IconButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const RequestManageRidePage(),
-                            ),
-                          ),
+                          onPressed: () async {
+                            final result = await Navigator.push(
+                              context,
+                              MaterialPageRoute<bool>(
+                                builder: (_) => const RequestManageRidePage(),
+                              ),
+                            );
+                            
+                            if (result == true && mounted) {
+                              _confettiController.play();
+                              NotificationService.showLocalNotification(
+                                'Ride Requested!', 
+                                'Your ride request has been submitted successfully.'
+                              );
+                            }
+                          },
                           icon: const Icon(
                             Icons.add,
                             size: 28,

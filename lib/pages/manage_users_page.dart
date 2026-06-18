@@ -29,12 +29,15 @@ class ManageUsersPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Text(
-                    TranslationService.translate('manage_users'),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.black87,
+                  Expanded(
+                    child: Text(
+                      TranslationService.translate('manage_users'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.black87,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -48,7 +51,7 @@ class ManageUsersPage extends StatelessWidget {
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                    return const Center(child: Text('No users found'));
+                    return Center(child: Text(TranslationService.translate('no_users_found')));
                   }
 
                   final users = snapshot.data!.docs;

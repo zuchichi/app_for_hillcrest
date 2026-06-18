@@ -14,12 +14,34 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Group rides by participant for a structured look
-    final byName = <String, List<RideRequest>>{};
+    // Date Calculations
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    // Assuming Sunday is the start of the week
+    final startOfThisWeek = today.subtract(Duration(days: today.weekday % 7));
+    final startOfLastWeek = startOfThisWeek.subtract(const Duration(days: 7));
+
+    final thisWeekRides = <RideRequest>[];
+    final lastWeekRides = <RideRequest>[];
+    final olderRides = <RideRequest>[];
+
     for (final ride in rides) {
-      byName.putIfAbsent(ride.participantName, () => []).add(ride);
+      final rideDate = DateTime(ride.dateTime.year, ride.dateTime.month, ride.dateTime.day);
+      
+      if (rideDate.isBefore(startOfLastWeek)) {
+        olderRides.add(ride);
+      } else if (rideDate.isBefore(startOfThisWeek)) {
+        lastWeekRides.add(ride);
+      } else {
+        // This includes current week and future
+        thisWeekRides.add(ride);
+      }
     }
-    final names = byName.keys.toList()..sort();
+
+    // Sort each list by date
+    thisWeekRides.sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    lastWeekRides.sort((a, b) => b.dateTime.compareTo(a.dateTime)); // Show most recent first for past weeks
+    olderRides.sort((a, b) => b.dateTime.compareTo(a.dateTime));
 
     return StreamBuilder<UserModel?>(
       stream: AuthService().userModelStream,
@@ -32,8 +54,6 @@ class HomePage extends StatelessWidget {
           builder: (context, lang, _) {
             return RefreshIndicator(
               onRefresh: () async {
-                // Since we use streams, it's already live. 
-                // We add a delay for user feedback/satisfaction.
                 await Future.delayed(const Duration(milliseconds: 800));
               },
               color: AppTheme.primaryGreen,
@@ -82,7 +102,7 @@ class HomePage extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withOpacity(0.05),
+                                      color: Colors.black.withValues(alpha: 0.05),
                                       blurRadius: 10,
                                     )
                                   ],
@@ -128,15 +148,15 @@ class HomePage extends StatelessWidget {
                       ),
                     ),
 
-                    // Rides List
-                    if (names.isEmpty)
+                    // Rides List Sections
+                    if (rides.isEmpty)
                       SliverToBoxAdapter(
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 60),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.directions_car_outlined, size: 80, color: Colors.black.withOpacity(0.05)),
+                              Icon(Icons.directions_car_outlined, size: 80, color: Colors.black.withValues(alpha: 0.05)),
                               const SizedBox(height: 16),
                               const Text(
                                 'No rides scheduled yet!',
@@ -159,17 +179,16 @@ class HomePage extends StatelessWidget {
                           ),
                         ),
                       )
-                    else
-                      SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final name = names[index];
-                            final rideList = byName[name]!;
-                            return _buildParticipantGroup(context, name, rideList);
-                          },
-                          childCount: names.length,
-                        ),
-                      ),
+                    else ...[
+                      if (thisWeekRides.isNotEmpty)
+                        _buildSection(context, TranslationService.translate('this_week'), thisWeekRides),
+                      
+                      if (lastWeekRides.isNotEmpty)
+                        _buildSection(context, TranslationService.translate('last_week'), lastWeekRides),
+                      
+                      if (olderRides.isNotEmpty)
+                        _buildSection(context, TranslationService.translate('older_requests'), olderRides),
+                    ],
                     const SliverToBoxAdapter(child: SizedBox(height: 24)),
                   ],
                 ),
@@ -178,6 +197,33 @@ class HomePage extends StatelessWidget {
           },
         );
       },
+    );
+  }
+
+  Widget _buildSection(BuildContext context, String title, List<RideRequest> rideList) {
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 12, top: 12),
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.primaryGreen.withValues(alpha: 0.8),
+                letterSpacing: 1.1,
+              ),
+            ),
+          ),
+        ),
+        SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => _buildRideCard(context, rideList[index]),
+            childCount: rideList.length,
+          ),
+        ),
+      ],
     );
   }
 
@@ -190,7 +236,7 @@ class HomePage extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -222,28 +268,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildParticipantGroup(BuildContext context, String name, List<RideRequest> rideList) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 12, top: 8),
-          child: Text(
-            name,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.primaryGreen.withOpacity(0.8),
-              letterSpacing: 1.1,
-            ),
-          ),
-        ),
-        ...rideList.map((ride) => _buildRideCard(context, ride)),
-        const SizedBox(height: 16),
-      ],
-    );
-  }
-
   Widget _buildRideCard(BuildContext context, RideRequest ride) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -252,7 +276,7 @@ class HomePage extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -297,7 +321,7 @@ class HomePage extends StatelessWidget {
                               color: (ride.status == RideStatus.assigned
                                       ? AppTheme.primaryGreen
                                       : Colors.orangeAccent)
-                                  .withOpacity(0.1),
+                                  .withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
@@ -314,6 +338,15 @@ class HomePage extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        ride.dateLabel,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black38,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Row(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../models/ride_request.dart';
 import '../theme/app_theme.dart';
+import '../data/translations.dart';
 import 'ride_details_page.dart';
 
 class CalendarPage extends StatefulWidget {
@@ -86,7 +87,7 @@ class _CalendarPageState extends State<CalendarPage> {
         const Divider(height: 1, thickness: 1),
         Expanded(
           child: Container(
-            color: AppTheme.background.withOpacity(0.5),
+            color: AppTheme.background.withValues(alpha: 0.5),
             child: RefreshIndicator(
               onRefresh: () async {
                 await Future.delayed(const Duration(milliseconds: 800));
@@ -97,12 +98,12 @@ class _CalendarPageState extends State<CalendarPage> {
                       physics: const AlwaysScrollableScrollPhysics(
                         parent: BouncingScrollPhysics(),
                       ),
-                      children: const [
-                        SizedBox(height: 100),
+                      children: [
+                        const SizedBox(height: 100),
                         Center(
                           child: Text(
-                            'No rides scheduled for this day',
-                            style: TextStyle(color: Colors.black38, fontWeight: FontWeight.w500),
+                            TranslationService.translate('no_rides_scheduled_for_day'),
+                            style: const TextStyle(color: Colors.black38, fontWeight: FontWeight.w500),
                           ),
                         ),
                       ],
@@ -122,7 +123,7 @@ class _CalendarPageState extends State<CalendarPage> {
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.03),
+                                color: Colors.black.withValues(alpha: 0.03),
                                 blurRadius: 8,
                               )
                             ],

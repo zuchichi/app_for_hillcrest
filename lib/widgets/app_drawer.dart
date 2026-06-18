@@ -100,7 +100,7 @@ class AppDrawer extends StatelessWidget {
                     ),
                     _buildDrawerItem(
                       icon: Icons.history_rounded,
-                      label: 'My Rides',
+                      label: TranslationService.translate('my_rides'),
                       onTap: () {
                         Navigator.pop(context);
                         Navigator.push(

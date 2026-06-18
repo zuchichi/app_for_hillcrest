@@ -30,12 +30,15 @@ class AppStatsPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Text(
-                    TranslationService.translate('app_stats'),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.black87,
+                  Expanded(
+                    child: Text(
+                      TranslationService.translate('app_stats'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.black87,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -49,11 +52,12 @@ class AppStatsPage extends StatelessWidget {
                   crossAxisCount: 2,
                   crossAxisSpacing: 16,
                   mainAxisSpacing: 16,
+                  childAspectRatio: 0.9,
                   children: [
                     _buildStatStream(
                       context: context,
                       collection: 'users',
-                      label: 'Total Users',
+                      label: TranslationService.translate('total_users'),
                       icon: Icons.people_rounded,
                       color: Colors.blueAccent,
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManageUsersPage())),
@@ -61,36 +65,36 @@ class AppStatsPage extends StatelessWidget {
                     _buildStatStream(
                       context: context,
                       collection: 'rides',
-                      label: 'Total Rides',
+                      label: TranslationService.translate('total_rides'),
                       icon: Icons.directions_car_rounded,
                       color: AppTheme.primaryGreen,
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RideHistoryPage(title: 'All Rides'))),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideHistoryPage(title: TranslationService.translate('all_rides')))),
                     ),
                     _buildStatStream(
                       context: context,
                       collection: 'rides',
-                      label: 'Assigned Rides',
+                      label: TranslationService.translate('assigned_rides'),
                       icon: Icons.check_circle_rounded,
                       color: Colors.orangeAccent,
                       query: (ref) => ref.where('status', isEqualTo: 'assigned'),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideHistoryPage(title: 'Assigned Rides', filter: (ref) => ref.where('status', isEqualTo: 'assigned')))),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideHistoryPage(title: TranslationService.translate('assigned_rides'), filter: (ref) => ref.where('status', isEqualTo: 'assigned')))),
                     ),
                     _buildStatStream(
                       context: context,
                       collection: 'rides',
-                      label: 'Pending Rides',
+                      label: TranslationService.translate('pending_rides'),
                       icon: Icons.access_time_filled_rounded,
                       color: Colors.redAccent,
                       query: (ref) => ref.where('status', isEqualTo: 'unassigned'),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideHistoryPage(title: 'Pending Rides', filter: (ref) => ref.where('status', isEqualTo: 'unassigned')))),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideHistoryPage(title: TranslationService.translate('pending_rides'), filter: (ref) => ref.where('status', isEqualTo: 'unassigned')))),
                     ),
                     _buildGlobalStatStream(
                       context: context,
                       field: 'totalRidesGiven',
-                      label: 'Total Rides Given',
+                      label: TranslationService.translate('total_rides_given'),
                       icon: Icons.stars_rounded,
                       color: Colors.purpleAccent,
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideHistoryPage(title: 'Rides Given', filter: (ref) => ref.where('status', isEqualTo: 'assigned')))),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideHistoryPage(title: TranslationService.translate('total_rides_given'), filter: (ref) => ref.where('status', isEqualTo: 'assigned')))),
                     ),
                   ],
                 ),
@@ -127,7 +131,7 @@ class AppStatsPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
+                  color: Colors.black.withValues(alpha: 0.03),
                   blurRadius: 10,
                 )
               ],
@@ -142,10 +146,14 @@ class AppStatsPage extends StatelessWidget {
                   style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: Colors.black54, fontWeight: FontWeight.w600),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 13, color: Colors.black54, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),
@@ -180,7 +188,7 @@ class AppStatsPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
+                  color: Colors.black.withValues(alpha: 0.03),
                   blurRadius: 10,
                 )
               ],
@@ -195,10 +203,14 @@ class AppStatsPage extends StatelessWidget {
                   style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: Colors.black54, fontWeight: FontWeight.w600),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 13, color: Colors.black54, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),

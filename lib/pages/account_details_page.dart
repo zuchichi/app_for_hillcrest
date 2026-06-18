@@ -65,12 +65,15 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                             ),
                           ),
                           const SizedBox(width: 16),
-                          Text(
-                            TranslationService.translate('account_details'),
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black87,
+                          Expanded(
+                            child: Text(
+                              TranslationService.translate('account_details'),
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black87,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
@@ -79,7 +82,7 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                     const SizedBox(height: 24),
                     Expanded(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
                         child: Column(
                           children: [
                             Stack(

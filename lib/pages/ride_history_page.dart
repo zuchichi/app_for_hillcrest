@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../theme/app_theme.dart';
+import '../data/translations.dart';
 import '../models/ride_request.dart';
 import 'ride_details_page.dart';
 
@@ -33,7 +34,13 @@ class RideHistoryPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -42,7 +49,7 @@ class RideHistoryPage extends StatelessWidget {
                 stream: query.snapshots(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) return const Center(child: Text('No rides found'));
+                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) return Center(child: Text(TranslationService.translate('no_rides_found')));
 
                   final rides = snapshot.data!.docs;
 
@@ -56,7 +63,7 @@ class RideHistoryPage extends StatelessWidget {
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
                         child: ListTile(
                           title: Text(ride.participantName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text('${ride.dateLabel} - ${ride.status == RideStatus.assigned ? "Assigned" : "Pending"}'),
+                          subtitle: Text('${ride.dateLabel} - ${ride.status == RideStatus.assigned ? TranslationService.translate('assigned') : TranslationService.translate('pending')}'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideDetailsPage(ride: ride))),
                         ),

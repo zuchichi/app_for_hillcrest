@@ -44,7 +44,7 @@ class _HelpPageState extends State<HelpPage> with SingleTickerProviderStateMixin
   Future<void> _sendSupportEmail() async {
     final body = Uri.encodeComponent(_messageController.text.trim());
     final uri = Uri.parse(
-      'mailto:support@hillcrest.org?subject=Ride App Help&body=$body',
+      'mailto:uchechie19@gmail.com?subject=Ride App Help&body=$body',
     );
     if (!await launchUrl(uri)) {
       if (!mounted) return;

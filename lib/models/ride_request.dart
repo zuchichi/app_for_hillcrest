@@ -8,13 +8,13 @@ class RideRequest {
     required this.participantName,
     required this.dateLabel,
     required this.pickupTime,
-    required this.dropoffTime,
     required this.fromAddress,
     required this.toAddress,
     required this.phone,
     required this.reason,
     this.driverName,
     this.driverPhone,
+    this.driverUid,
     this.departureLocation,
     this.arrivalLocation,
     required this.status,
@@ -25,13 +25,13 @@ class RideRequest {
   final String participantName;
   final String dateLabel;
   final String pickupTime;
-  final String dropoffTime;
   final String fromAddress;
   final String toAddress;
   final String phone;
   final String reason;
   final String? driverName;
   final String? driverPhone;
+  final String? driverUid;
   final LatLng? departureLocation;
   final LatLng? arrivalLocation;
   final RideStatus status;
@@ -56,13 +56,13 @@ class RideRequest {
       'participantName': participantName,
       'dateLabel': dateLabel,
       'pickupTime': pickupTime,
-      'dropoffTime': dropoffTime,
       'fromAddress': fromAddress,
       'toAddress': toAddress,
       'phone': phone,
       'reason': reason,
       'driverName': driverName,
       'driverPhone': driverPhone,
+      'driverUid': driverUid,
       'departureLat': departureLocation?.latitude,
       'departureLng': departureLocation?.longitude,
       'arrivalLat': arrivalLocation?.latitude,
@@ -78,13 +78,13 @@ class RideRequest {
       participantName: map['participantName'] ?? '',
       dateLabel: map['dateLabel'] ?? '',
       pickupTime: map['pickupTime'] ?? '',
-      dropoffTime: map['dropoffTime'] ?? '',
       fromAddress: map['fromAddress'] ?? '',
       toAddress: map['toAddress'] ?? '',
       phone: map['phone'] ?? '',
       reason: map['reason'] ?? '',
       driverName: map['driverName'],
       driverPhone: map['driverPhone'],
+      driverUid: map['driverUid'],
       departureLocation: map['departureLat'] != null 
           ? LatLng(map['departureLat'], map['departureLng']) 
           : null,

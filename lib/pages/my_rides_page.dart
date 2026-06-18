@@ -34,9 +34,9 @@ class MyRidesPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  const Text(
-                    'My Rides',
-                    style: TextStyle(
+                  Text(
+                    TranslationService.translate('my_rides'),
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: Colors.black87,
@@ -57,11 +57,11 @@ class MyRidesPage extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.directions_car_outlined, size: 64, color: Colors.black12),
+                          const Icon(Icons.directions_car_outlined, size: 64, color: Colors.black12),
                           const SizedBox(height: 16),
                           Text(
-                            'No rides requested yet',
-                            style: TextStyle(color: Colors.black38, fontSize: 16, fontWeight: FontWeight.w600),
+                            TranslationService.translate('no_rides_requested_yet'),
+                            style: const TextStyle(color: Colors.black38, fontSize: 16, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
@@ -95,7 +95,7 @@ class MyRidesPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
           )
         ],
@@ -110,16 +110,16 @@ class MyRidesPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 4),
-            Text('To: ${ride.toAddress}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text('${TranslationService.translate('to_label')}: ${ride.toAddress}', maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: (ride.status == RideStatus.assigned ? AppTheme.primaryGreen : Colors.orange).withOpacity(0.1),
+                color: (ride.status == RideStatus.assigned ? AppTheme.primaryGreen : Colors.orange).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                ride.status == RideStatus.assigned ? 'Assigned' : 'Pending',
+                ride.status == RideStatus.assigned ? TranslationService.translate('assigned') : TranslationService.translate('pending'),
                 style: TextStyle(
                   color: ride.status == RideStatus.assigned ? AppTheme.primaryGreen : Colors.orange,
                   fontSize: 12,

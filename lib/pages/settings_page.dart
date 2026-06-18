@@ -128,7 +128,7 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Select Language', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(TranslationService.translate('select_language'), style: const TextStyle(fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -152,8 +152,8 @@ class _SettingsPageState extends State<SettingsPage> {
         if (mounted) {
           if (error == null) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Language changed successfully'),
+              SnackBar(
+                content: Text(TranslationService.translate('lang_changed_success')),
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -198,12 +198,15 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ),
                           const SizedBox(width: 16),
-                          Text(
-                            TranslationService.translate('settings'),
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black87,
+                          Expanded(
+                            child: Text(
+                              TranslationService.translate('settings'),
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black87,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
@@ -317,10 +320,10 @@ class _SettingsPageState extends State<SettingsPage> {
                             ],
                           ),
                           const SizedBox(height: 40),
-                          const Center(
+                          Center(
                             child: Text(
-                              'App Version 1.0.0',
-                              style: TextStyle(
+                              '${TranslationService.translate('app_version_label')} 1.0.0',
+                              style: const TextStyle(
                                 color: Colors.black26,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
@@ -360,7 +363,7 @@ class _SettingsPageState extends State<SettingsPage> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w800,
-          color: AppTheme.primaryGreen.withOpacity(0.7),
+          color: AppTheme.primaryGreen.withValues(alpha: 0.7),
           letterSpacing: 1.2,
         ),
       ),
@@ -374,7 +377,7 @@ class _SettingsPageState extends State<SettingsPage> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -400,7 +403,7 @@ class _SettingsPageState extends State<SettingsPage> {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: iconColor.withOpacity(0.1),
+          color: iconColor.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon, color: iconColor, size: 22),

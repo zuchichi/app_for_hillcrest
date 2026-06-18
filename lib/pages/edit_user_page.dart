@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../theme/app_theme.dart';
+import '../data/translations.dart';
 
 class EditUserPage extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -41,7 +42,7 @@ class _EditUserPageState extends State<EditUserPage> {
     });
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('User updated successfully')),
+        SnackBar(content: Text(TranslationService.translate('user_updated_success'))),
       );
       Navigator.pop(context);
     }
@@ -51,13 +52,14 @@ class _EditUserPageState extends State<EditUserPage> {
     bool? confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete User'),
-        content: const Text('Are you sure you want to delete this user? This action only removes their data from Firestore.'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(TranslationService.translate('delete_user_title')),
+        content: Text(TranslationService.translate('delete_user_confirm')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(TranslationService.translate('cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: Text(TranslationService.translate('delete_btn'), style: const TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -91,7 +93,7 @@ class _EditUserPageState extends State<EditUserPage> {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  const Text('Edit User', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                  Text(TranslationService.translate('edit_user_title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                 ],
               ),
             ),
@@ -100,12 +102,12 @@ class _EditUserPageState extends State<EditUserPage> {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    _buildTextField(_nameController, 'Full Name', Icons.person_outline),
+                    _buildTextField(_nameController, TranslationService.translate('full_name'), Icons.person_outline),
                     const SizedBox(height: 20),
-                    _buildTextField(_emailController, 'Email', Icons.email_outlined),
+                    _buildTextField(_emailController, TranslationService.translate('email_address'), Icons.email_outlined),
                     const SizedBox(height: 20),
                     SwitchListTile(
-                      title: const Text('Admin Privileges', style: TextStyle(fontWeight: FontWeight.w700)),
+                      title: Text(TranslationService.translate('admin_privileges'), style: const TextStyle(fontWeight: FontWeight.w700)),
                       value: isAdmin,
                       onChanged: (val) => setState(() => isAdmin = val),
                       activeColor: AppTheme.primaryGreen,
@@ -121,7 +123,7 @@ class _EditUserPageState extends State<EditUserPage> {
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         ),
-                        child: const Text('Save Changes', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                        child: Text(TranslationService.translate('save_changes'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -134,7 +136,7 @@ class _EditUserPageState extends State<EditUserPage> {
                           side: const BorderSide(color: Colors.redAccent, width: 2),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         ),
-                        child: const Text('Delete User', style: TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w700)),
+                        child: Text(TranslationService.translate('delete_user_title'), style: const TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w700)),
                       ),
                     ),
                   ],

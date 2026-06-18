@@ -21,7 +21,7 @@ class _BroadcastPageState extends State<BroadcastPage> {
     final message = _messageController.text.trim();
     if (message.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a message')),
+        SnackBar(content: Text(TranslationService.translate('please_enter_message'))),
       );
       return;
     }
@@ -32,7 +32,7 @@ class _BroadcastPageState extends State<BroadcastPage> {
     final senderName = userModel?.fullName ?? 'Admin';
 
     final error = await _broadcastService.sendBroadcast(
-      title: 'Admin Notification From $senderName:',
+      title: '${TranslationService.translate('admin_notification_from')} $senderName:',
       message: message,
       senderUid: _authService.currentUser?.uid ?? '',
     );
@@ -92,9 +92,9 @@ class _BroadcastPageState extends State<BroadcastPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Create an announcement to send to everyone in the Hillcrest community.',
-                      style: TextStyle(color: Colors.black54, fontSize: 15, fontWeight: FontWeight.w500),
+                    Text(
+                      TranslationService.translate('broadcast_desc'),
+                      style: const TextStyle(color: Colors.black54, fontSize: 15, fontWeight: FontWeight.w500),
                     ),
                     const SizedBox(height: 24),
                     Container(
@@ -104,7 +104,7 @@ class _BroadcastPageState extends State<BroadcastPage> {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.03),
+                            color: Colors.black.withValues(alpha: 0.03),
                             blurRadius: 10,
                           )
                         ],
@@ -112,8 +112,8 @@ class _BroadcastPageState extends State<BroadcastPage> {
                       child: TextField(
                         controller: _messageController,
                         maxLines: 6,
-                        decoration: const InputDecoration(
-                          hintText: 'Type your message here...',
+                        decoration: InputDecoration(
+                          hintText: TranslationService.translate('type_message_hint'),
                           border: InputBorder.none,
                         ),
                       ),
@@ -134,9 +134,9 @@ class _BroadcastPageState extends State<BroadcastPage> {
                         ),
                         child: _isSending 
                           ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text(
-                              'Send Broadcast',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                          : Text(
+                              TranslationService.translate('send_broadcast_btn'),
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                             ),
                       ),
                     ),
