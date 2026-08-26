@@ -1,75 +1,61 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme/app_theme.dart';
-import '../data/translations.dart';
 
 class EditUserPage extends StatefulWidget {
+  final String uid;
   final Map<String, dynamic> userData;
-  final String userId;
 
-  const EditUserPage({super.key, required this.userData, required this.userId});
+  const EditUserPage({super.key, required this.uid, required this.userData});
 
   @override
   State<EditUserPage> createState() => _EditUserPageState();
 }
 
 class _EditUserPageState extends State<EditUserPage> {
-  late bool isAdmin;
-  late TextEditingController _nameController;
-  late TextEditingController _emailController;
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  late bool _isAdmin;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    isAdmin = widget.userData['isAdmin'] ?? false;
-    _nameController = TextEditingController(text: widget.userData['fullName']);
-    _emailController = TextEditingController(text: widget.userData['email']);
+    _isAdmin = widget.userData['is_admin'] ?? widget.userData['isAdmin'] ?? false;
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    super.dispose();
-  }
+  Future<void> _handleSave() async {
+    setState(() => _isSaving = true);
+    await Supabase.instance.client.from('profiles').update({
+      'is_admin': _isAdmin,
+    }).eq('id', widget.uid);
+    setState(() => _isSaving = false);
 
-  Future<void> _updateUser() async {
-    await _db.collection('users').doc(widget.userId).update({
-      'fullName': _nameController.text.trim(),
-      'email': _emailController.text.trim(),
-      'isAdmin': isAdmin,
-    });
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(TranslationService.translate('user_updated_success'))),
+        const SnackBar(content: Text('User updated successfully')),
       );
       Navigator.pop(context);
     }
   }
 
-  Future<void> _deleteUser() async {
-    bool? confirm = await showDialog<bool>(
+  Future<void> _handleDelete() async {
+    final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(TranslationService.translate('delete_user_title')),
-        content: Text(TranslationService.translate('delete_user_confirm')),
+        title: const Text('Delete User'),
+        content: const Text('Are you sure you want to delete this user? This action only removes their data from Firestore.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(TranslationService.translate('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(TranslationService.translate('delete_btn'), style: const TextStyle(color: Colors.red)),
+            onPressed: () => Navigator.pop(context, true), 
+            child: const Text('Delete', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold))
           ),
         ],
       ),
     );
 
     if (confirm == true) {
-      await _db.collection('users').doc(widget.userId).delete();
-      if (mounted) {
-        Navigator.pop(context);
-      }
+      await Supabase.instance.client.from('profiles').delete().eq('id', widget.uid);
+      if (mounted) Navigator.pop(context);
     }
   }
 
@@ -77,89 +63,46 @@ class _EditUserPageState extends State<EditUserPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Text(TranslationService.translate('edit_user_title'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    _buildTextField(_nameController, TranslationService.translate('full_name'), Icons.person_outline),
-                    const SizedBox(height: 20),
-                    _buildTextField(_emailController, TranslationService.translate('email_address'), Icons.email_outlined),
-                    const SizedBox(height: 20),
-                    SwitchListTile(
-                      title: Text(TranslationService.translate('admin_privileges'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      value: isAdmin,
-                      onChanged: (val) => setState(() => isAdmin = val),
-                      activeColor: AppTheme.primaryGreen,
-                    ),
-                    const SizedBox(height: 40),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: ElevatedButton(
-                        onPressed: _updateUser,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryGreen,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                        child: Text(TranslationService.translate('save_changes'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: OutlinedButton(
-                        onPressed: _deleteUser,
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.redAccent, width: 2),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                        child: Text(TranslationService.translate('delete_user_title'), style: const TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTextField(TextEditingController controller, String label, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: AppBar(title: const Text('Edit User'), backgroundColor: Colors.white, foregroundColor: Colors.black, elevation: 0),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.black38)),
-          TextField(
-            controller: controller,
-            decoration: InputDecoration(prefixIcon: Icon(icon, color: AppTheme.primaryGreen), border: InputBorder.none),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.userData['full_name'] ?? widget.userData['fullName'] ?? 'No Name', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                Text(widget.userData['email'] ?? 'No Email', style: const TextStyle(color: Colors.black45)),
+                const SizedBox(height: 24),
+                SwitchListTile(
+                  title: const Text('Admin Privileges', style: TextStyle(fontWeight: FontWeight.w700)),
+                  value: _isAdmin,
+                  activeColor: AppTheme.primaryGreen,
+                  onChanged: (v) => setState(() => _isAdmin = v),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 32),
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: ElevatedButton(
+              onPressed: _isSaving ? null : _handleSave,
+              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              child: _isSaving ? const CircularProgressIndicator(color: Colors.white) : const Text('Save Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextButton(
+            onPressed: _handleDelete,
+            child: const Text('Delete User Data', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
           ),
         ],
       ),

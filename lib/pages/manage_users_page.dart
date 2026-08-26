@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme/app_theme.dart';
-import '../data/translations.dart';
 import 'edit_user_page.dart';
 
 class ManageUsersPage extends StatelessWidget {
@@ -23,45 +22,39 @@ class ManageUsersPage extends StatelessWidget {
                     icon: const Icon(Icons.arrow_back_ios_new, size: 20),
                     style: IconButton.styleFrom(
                       backgroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      TranslationService.translate('manage_users'),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.black87,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  const Text(
+                    'Manage Users',
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.black87),
                   ),
                 ],
               ),
             ),
             Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance.collection('users').snapshots(),
+              child: StreamBuilder<List<Map<String, dynamic>>>(
+                stream: Supabase.instance.client.from('profiles').stream(primaryKey: ['id']),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                    return Center(child: Text(TranslationService.translate('no_users_found')));
+                  if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                    return const Center(child: Text('No users found'));
                   }
 
-                  final users = snapshot.data!.docs;
+                  final users = snapshot.data!;
 
                   return ListView.builder(
                     padding: const EdgeInsets.all(24),
                     itemCount: users.length,
                     itemBuilder: (context, index) {
-                      final userData = users[index].data() as Map<String, dynamic>;
-                      final bool isAdmin = userData['isAdmin'] ?? false;
+                      final userData = users[index];
+                      final String id = userData['id'].toString();
+                      final String name = userData['full_name'] ?? 'No Name';
+                      final String email = userData['email'] ?? 'No Email';
+                      final bool isAdmin = userData['is_admin'] ?? false;
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
@@ -69,60 +62,21 @@ class ManageUsersPage extends StatelessWidget {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.03),
-                              blurRadius: 10,
-                            )
+                            BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4)),
                           ],
                         ),
                         child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => EditUserPage(
-                                  userData: userData,
-                                  userId: users[index].id,
-                                ),
-                              ),
-                            );
-                          },
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                           leading: CircleAvatar(
-                            backgroundColor: AppTheme.primaryGreen.withOpacity(0.1),
-                            child: const Icon(Icons.person, color: AppTheme.primaryGreen),
+                            backgroundColor: (isAdmin ? Colors.teal : AppTheme.primaryGreen).withValues(alpha: 0.1),
+                            child: Icon(isAdmin ? Icons.admin_panel_settings_rounded : Icons.person_rounded, color: isAdmin ? Colors.teal : AppTheme.primaryGreen),
                           ),
-                          title: Text(
-                            userData['fullName'] ?? 'No Name',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          subtitle: Text(userData['email'] ?? 'No Email'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (isAdmin)
-                                Container(
-                                  margin: const EdgeInsets.only(right: 8),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blueAccent.withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Text(
-                                    'ADMIN',
-                                    style: TextStyle(
-                                      color: Colors.blueAccent,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              const Icon(
-                                Icons.settings_outlined,
-                                color: Colors.black26,
-                                size: 20,
-                              ),
-                            ],
+                          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(email),
+                          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.black26),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => EditUserPage(uid: id, userData: userData)),
                           ),
                         ),
                       );

@@ -75,24 +75,24 @@ class RideRequest {
   factory RideRequest.fromMap(String id, Map<String, dynamic> map) {
     return RideRequest(
       id: id,
-      participantName: map['participantName'] ?? '',
-      dateLabel: map['dateLabel'] ?? '',
-      pickupTime: map['pickupTime'] ?? '',
-      fromAddress: map['fromAddress'] ?? '',
-      toAddress: map['toAddress'] ?? '',
+      participantName: map['participant_name'] ?? '',
+      dateLabel: map['date_label'] ?? '',
+      pickupTime: map['pickup_time'] ?? '',
+      fromAddress: map['from_address'] ?? '',
+      toAddress: map['to_address'] ?? '',
       phone: map['phone'] ?? '',
       reason: map['reason'] ?? '',
-      driverName: map['driverName'],
-      driverPhone: map['driverPhone'],
-      driverUid: map['driverUid'],
-      departureLocation: map['departureLat'] != null 
-          ? LatLng(map['departureLat'], map['departureLng']) 
+      driverName: map['driver_name'],
+      driverPhone: map['driver_phone'],
+      driverUid: map['driver_uid'],
+      departureLocation: map['departure_lat'] != null 
+          ? LatLng(map['departure_lat'], map['departure_lng']) 
           : null,
-      arrivalLocation: map['arrivalLat'] != null 
-          ? LatLng(map['arrivalLat'], map['arrivalLng']) 
+      arrivalLocation: map['arrival_lat'] != null 
+          ? LatLng(map['arrival_lat'], map['arrival_lng']) 
           : null,
       status: map['status'] == 'assigned' ? RideStatus.assigned : RideStatus.unassigned,
-      requesterUid: map['requesterUid'],
+      requesterUid: map['requester_uid'],
     );
   }
 }

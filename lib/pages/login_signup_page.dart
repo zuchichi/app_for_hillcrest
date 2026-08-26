@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
-import '../data/translations.dart';
 import 'dashboard_shell.dart';
 import 'signup_page.dart';
 import 'forgot_password_page.dart';
@@ -60,7 +59,7 @@ class _LoginSignupPageState extends State<LoginSignupPage>
   Future<void> _handleLogin() async {
     if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(TranslationService.translate('please_fill_fields'))),
+        const SnackBar(content: Text('Please fill in all fields')),
       );
       return;
     }
@@ -68,7 +67,7 @@ class _LoginSignupPageState extends State<LoginSignupPage>
     setState(() => _isLoading = true);
     final error = await _authService.login(
       _emailController.text.trim(),
-      _passwordController.text.trim(),
+      _passwordController.text, // Removed .trim()
     );
     setState(() => _isLoading = false);
 
@@ -86,8 +85,10 @@ class _LoginSignupPageState extends State<LoginSignupPage>
           context: context,
           builder: (context) => AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: Text(TranslationService.translate('login_failed_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
-            content: Text(TranslationService.translate('login_failed_msg')),
+            title: const Text('Login Failed', style: TextStyle(fontWeight: FontWeight.w800)),
+            content: Text(error == 'TEMP_PASSWORD_MATCH' 
+              ? 'Wrong email or password. Please check your credentials and try again.' 
+              : error), // Show actual error if it's from Firebase
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -127,21 +128,21 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                       ),
                     ),
                     const SizedBox(height: 32),
-                    Column(
+                    const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          TranslationService.translate('auth_title'),
-                          style: const TextStyle(
+                          'Authentication',
+                          style: TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.w800,
                             color: Colors.black87,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
-                          TranslationService.translate('auth_subtitle'),
-                          style: const TextStyle(
+                          'Sign in to continue to Hillcrest Rides',
+                          style: TextStyle(
                             fontSize: 16,
                             color: Colors.black54,
                             fontWeight: FontWeight.w500,
@@ -168,14 +169,14 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                           TextField(
                             controller: _emailController,
                             decoration: _fieldDecoration(
-                                TranslationService.translate('email_address'), Icons.mail_outline),
+                                'Email Address', Icons.mail_outline),
                           ),
                           const SizedBox(height: 18),
                           TextField(
                             controller: _passwordController,
                             obscureText: true,
                             decoration: _fieldDecoration(
-                                TranslationService.translate('password'), Icons.lock_outline),
+                                'Password', Icons.lock_outline),
                           ),
                           Align(
                             alignment: Alignment.centerRight,
@@ -186,9 +187,9 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                                   MaterialPageRoute(builder: (_) => const ForgotPasswordPage()),
                                 );
                               },
-                              child: Text(
-                                TranslationService.translate('forgot_password_link'),
-                                style: const TextStyle(
+                              child: const Text(
+                                'Forgot Password?',
+                                style: TextStyle(
                                   color: AppTheme.primaryGreen,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
@@ -212,9 +213,9 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                               ),
                               child: _isLoading 
                                 ? const CircularProgressIndicator(color: Colors.white)
-                                : Text(
-                                    TranslationService.translate('login_btn'),
-                                    style: const TextStyle(
+                                : const Text(
+                                    'Login',
+                                    style: TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -240,12 +241,12 @@ class _LoginSignupPageState extends State<LoginSignupPage>
                             style: const TextStyle(
                                 color: Colors.black54, fontSize: 15),
                             children: [
-                              TextSpan(
-                                text: TranslationService.translate('need_account'),
+                              const TextSpan(
+                                text: 'Need an account? ',
                               ),
                               TextSpan(
-                                text: TranslationService.translate('signup_link'),
-                                style: const TextStyle(
+                                text: 'Sign up',
+                                style: TextStyle(
                                   color: AppTheme.primaryGreen,
                                   fontWeight: FontWeight.w700,
                                 ),

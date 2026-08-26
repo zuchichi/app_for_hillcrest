@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:confetti/confetti.dart';
 
@@ -8,7 +8,6 @@ import '../models/ride_request.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/top_header.dart';
-import '../data/translations.dart';
 import '../services/ride_service.dart';
 import '../services/broadcast_service.dart';
 import '../services/auth_service.dart';
@@ -70,24 +69,22 @@ class _DashboardShellState extends State<DashboardShell> {
   }
 
   void _listenForUnreadCount() {
-    FirebaseFirestore.instance
-        .collection('broadcasts')
-        .snapshots()
-        .listen((snapshot) {
+    Supabase.instance.client
+        .from('broadcasts')
+        .stream(primaryKey: ['id'])
+        .listen((data) {
       if (mounted) {
-        final count = snapshot.docs.where((doc) {
-          final data = doc.data();
-          final timestamp = (data['timestamp'] as Timestamp?)?.toDate();
-          final senderUid = data['senderUid'];
-          final currentUid = _authService.currentUser?.uid;
-          final isAdminOnly = data['isAdminOnly'] ?? false;
-          final targetUid = data['targetUid'];
+        final count = data.where((item) {
+          final timestamp = DateTime.parse(item['timestamp']);
+          final senderUid = item['sender_uid'];
+          final currentId = _authService.currentUser?.id;
+          final isAdminOnly = item['is_admin_only'] ?? false;
+          final targetUid = item['target_uid'];
           
-          if (senderUid == currentUid) return false;
-          if (timestamp == null) return false;
+          if (senderUid == currentId) return false;
           
           // Visibility check
-          bool isMe = (targetUid != null && targetUid == currentUid);
+          bool isMe = (targetUid != null && targetUid == currentId);
           bool isGlobal = (targetUid == null);
           bool canSeeAdmin = isAdminOnly && _isAdmin;
           bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
@@ -105,30 +102,25 @@ class _DashboardShellState extends State<DashboardShell> {
   }
 
   void _listenForBroadcasts() {
-    _broadcastSubscription = _broadcastService.latestBroadcasts.listen((snapshot) {
+    _broadcastSubscription = _broadcastService.latestBroadcasts.listen((data) {
       if (!mounted) return;
-      if (snapshot.docs.isNotEmpty) {
-        final doc = snapshot.docs.first;
-        final data = doc.data() as Map<String, dynamic>;
+      if (data.isNotEmpty) {
+        final item = data.first;
 
-        final Timestamp? timestamp = data['timestamp'];
-        final String? targetUid = data['targetUid'];
-        final String? senderUid = data['senderUid'];
-        final bool isAdminOnly = data['isAdminOnly'] ?? false;
-        final String currentUid = _authService.currentUser?.uid ?? '';
+        final DateTime timestamp = DateTime.parse(item['timestamp']);
+        final String? targetUid = item['target_uid'];
+        final String? senderUid = item['sender_uid'];
+        final bool isAdminOnly = item['is_admin_only'] ?? false;
+        final String currentUid = _authService.currentUser?.id ?? '';
         
         // 1. Freshness Check: Only show if sent recently (within last 5 mins)
-        // This allows for account switching/testing on one device.
-        if (timestamp != null) {
-          final now = DateTime.now();
-          final sentAt = timestamp.toDate();
-          if (sentAt.isBefore(now.subtract(const Duration(minutes: 5)))) {
-            return;
-          }
+        final now = DateTime.now();
+        if (timestamp.isBefore(now.subtract(const Duration(minutes: 5)))) {
+          return;
         }
 
         final bool isSender = (senderUid != null && senderUid == currentUid);
-        final bool isPastNotification = timestamp != null && timestamp.toDate().isBefore(_sessionStartTime);
+        final bool isPastNotification = timestamp.isBefore(_sessionStartTime);
 
         // 2. Visibility Check:
         bool isMe = (targetUid != null && targetUid == currentUid);
@@ -136,7 +128,6 @@ class _DashboardShellState extends State<DashboardShell> {
         bool canSeeAdmin = isAdminOnly && _isAdmin;
         bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
         
-        // Special case: Requester of password change can see it even if it's "Admin Only"
         if (isAdminOnly && isMe) canSeeAdmin = true;
 
         bool shouldShow = canSeeAdmin || canSeeRegular;
@@ -146,24 +137,28 @@ class _DashboardShellState extends State<DashboardShell> {
           if (!_hasShownCatchUp && _unreadCount > 0) {
             _hasShownCatchUp = true;
             _showBroadcastNotification(
-              TranslationService.translate('new_notifications_title'), 
-              TranslationService.translate('new_notifications_msg', params: {'count': '$_unreadCount'})
+              'New Notifications', 
+              'You have $_unreadCount new messages since you were last here. Tap the bell icon at the top to view them.'
             );
           }
           return;
         }
 
         // 4. Duplicate Check
-        if (shouldShow && doc.id != _lastBroadcastId) {
-          _lastBroadcastId = doc.id;
+        final String id = item['id'].toString();
+        if (shouldShow && id != _lastBroadcastId) {
+          _lastBroadcastId = id;
           
-          if (isSender) return; // Do not show in-app notification popups for the person who sent it
+          if (isSender) return;
 
-          final translatedTitle = TranslationService.parseAndTranslate(data['title'] ?? 'announcement_label');
-          final translatedMessage = TranslationService.parseAndTranslate(data['message'] ?? '');
+          final String rawTitle = item['title'] ?? 'Announcement';
+          final String rawMessage = item['message'] ?? '';
+          
+          final String title = rawTitle.contains('|') ? rawTitle.split('|')[0] : rawTitle;
+          final String message = rawMessage.contains('|') ? rawMessage.split('|')[0] : rawMessage;
 
-          _showBroadcastNotification(translatedTitle, translatedMessage);
-          NotificationService.showLocalNotification(translatedTitle, translatedMessage);
+          _showBroadcastNotification(title, message);
+          NotificationService.showLocalNotification(title, message);
         }
       }
     });
@@ -196,9 +191,9 @@ class _DashboardShellState extends State<DashboardShell> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(
-              TranslationService.translate('dismiss'),
-              style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
+            child: const Text(
+              'Dismiss',
+              style: TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -225,172 +220,167 @@ class _DashboardShellState extends State<DashboardShell> {
   Widget build(BuildContext context) {
     return StreamBuilder<List<RideRequest>>(
       stream: _rideService.ridesStream,
+      initialData: const [],
       builder: (context, snapshot) {
         final rides = snapshot.data ?? [];
         final filteredRides = _applyFilter(rides);
 
-        return ValueListenableBuilder(
-          valueListenable: TranslationService.currentLanguage,
-          builder: (context, lang, _) {
-            return Scaffold(
-              drawer: const AppDrawer(),
-              body: Stack(
-                children: [
-                  SafeArea(
-                    bottom: false,
-                    child: Column(
-                      children: [
-                        TopHeader(
-                          onSearchChanged: (value) => setState(() => searchTerm = value),
-                          hint: TranslationService.translate('search_hint'),
-                          action: Stack(
-                            children: [
-                              IconButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _lastReadTimestamp = DateTime.now();
-                                    _unreadCount = 0;
-                                  });
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => const NotificationsPage(),
-                                    ),
-                                  );
+        return Scaffold(
+          drawer: const AppDrawer(),
+          body: Stack(
+            children: [
+              SafeArea(
+                child: Column(
+                  children: [
+                    TopHeader(
+                      onSearchChanged: (value) => setState(() => searchTerm = value),
+                      hint: 'Search names & rides',
+                      action: Stack(
+                        children: [
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _lastReadTimestamp = DateTime.now();
+                                _unreadCount = 0;
+                              });
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const NotificationsPage(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.notifications_outlined),
+                          ),
+                          if (_unreadCount > 0)
+                            Positioned(
+                              right: 8,
+                              top: 8,
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0.0, end: 1.0),
+                                duration: const Duration(milliseconds: 400),
+                                curve: Curves.elasticOut,
+                                builder: (context, value, child) {
+                                  return Transform.scale(scale: value, child: child);
                                 },
-                                icon: const Icon(Icons.notifications_outlined),
-                              ),
-                              if (_unreadCount > 0)
-                                Positioned(
-                                  right: 8,
-                                  top: 8,
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween(begin: 0.0, end: 1.0),
-                                    duration: const Duration(milliseconds: 400),
-                                    curve: Curves.elasticOut,
-                                    builder: (context, value, child) {
-                                      return Transform.scale(scale: value, child: child);
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: const BoxDecoration(
-                                        color: Colors.red,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      constraints: const BoxConstraints(
-                                        minWidth: 16,
-                                        minHeight: 16,
-                                      ),
-                                      child: Text(
-                                        '$_unreadCount',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.red,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 16,
+                                    minHeight: 16,
+                                  ),
+                                  child: Text(
+                                    '$_unreadCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
                                     ),
+                                    textAlign: TextAlign.center,
                                   ),
                                 ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          child: IndexedStack(
-                            index: currentTab,
-                            children: [
-                              CalendarPage(rides: filteredRides),
-                              HomePage(rides: filteredRides),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: ConfettiWidget(
-                      confettiController: _confettiController,
-                      blastDirectionality: BlastDirectionality.explosive,
-                      shouldLoop: false,
-                      colors: const [AppTheme.primaryGreen, Colors.blue, Colors.pink, Colors.orange, Colors.purple],
-                    ),
-                  ),
-                ],
-              ),
-              bottomNavigationBar: BottomAppBar(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                color: AppTheme.background,
-                elevation: 0,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        IconButton(
-                          onPressed: () => setState(() => currentTab = 0),
-                          icon: Icon(
-                            currentTab == 0 ? Icons.calendar_today : Icons.calendar_today_outlined,
-                            size: 26,
-                            color: currentTab == 0
-                                ? AppTheme.primaryGreen
-                                : Colors.black54,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => setState(() => currentTab = 1),
-                          icon: Icon(
-                            currentTab == 1 ? Icons.home_rounded : Icons.home_outlined,
-                            size: 26,
-                            color: currentTab == 1
-                                ? AppTheme.primaryGreen
-                                : Colors.black54,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () async {
-                            final result = await Navigator.push(
-                              context,
-                              MaterialPageRoute<bool>(
-                                builder: (_) => const RequestManageRidePage(),
                               ),
-                            );
-                            
-                            if (result == true && mounted) {
-                              _confettiController.play();
-                              NotificationService.showLocalNotification(
-                                TranslationService.translate('ride_requested_title'), 
-                                TranslationService.translate('ride_requested_msg')
-                              );
-                            }
-                          },
-                          icon: const Icon(
-                            Icons.add,
-                            size: 28,
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ],
+                            ),
+                        ],
+                      ),
                     ),
-                    const Opacity(
-                      opacity: .75,
-                      child: Text(
-                        'Hillcrest Platte County',
-                        style: TextStyle(
-                          fontSize: 10,
-                          letterSpacing: 1.1,
-                          color: AppTheme.logoText,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    Expanded(
+                      child: IndexedStack(
+                        index: currentTab,
+                        children: [
+                          CalendarPage(rides: filteredRides),
+                          HomePage(rides: filteredRides),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-            );
-          },
+              Align(
+                alignment: Alignment.topCenter,
+                child: ConfettiWidget(
+                  confettiController: _confettiController,
+                  blastDirectionality: BlastDirectionality.explosive,
+                  shouldLoop: false,
+                  colors: const [AppTheme.primaryGreen, Colors.blue, Colors.pink, Colors.orange, Colors.purple],
+                ),
+              ),
+            ],
+          ),
+          bottomNavigationBar: BottomAppBar(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            color: AppTheme.background,
+            elevation: 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    IconButton(
+                      onPressed: () => setState(() => currentTab = 0),
+                      icon: Icon(
+                        currentTab == 0 ? Icons.calendar_today : Icons.calendar_today_outlined,
+                        size: 26,
+                        color: currentTab == 0
+                            ? AppTheme.primaryGreen
+                            : Colors.black54,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => setState(() => currentTab = 1),
+                      icon: Icon(
+                        currentTab == 1 ? Icons.home_rounded : Icons.home_outlined,
+                        size: 26,
+                        color: currentTab == 1
+                            ? AppTheme.primaryGreen
+                            : Colors.black54,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () async {
+                        final result = await Navigator.push(
+                          context,
+                          MaterialPageRoute<bool>(
+                            builder: (_) => const RequestManageRidePage(),
+                          ),
+                        );
+                        
+                        if (result == true && mounted) {
+                          _confettiController.play();
+                          NotificationService.showLocalNotification(
+                            'Ride Requested!', 
+                            'Your ride request has been submitted successfully.'
+                          );
+                        }
+                      },
+                      icon: const Icon(
+                        Icons.add,
+                        size: 28,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+                const Opacity(
+                  opacity: .75,
+                  child: Text(
+                    'Hillcrest Platte County',
+                    style: TextStyle(
+                      fontSize: 10,
+                      letterSpacing: 1.1,
+                      color: AppTheme.logoText,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       }
     );

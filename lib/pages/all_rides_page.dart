@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/ride_request.dart';
 import '../theme/app_theme.dart';
-import '../data/translations.dart';
 import 'ride_details_page.dart';
 
 class AllRidesPage extends StatefulWidget {
@@ -20,9 +19,9 @@ class _AllRidesPageState extends State<AllRidesPage> {
   RideStatus? _statusFilter;
   
   List<String> get _monthNames => [
-    'january', 'february', 'march', 'april', 'may', 'june',
-    'july', 'august', 'september', 'october', 'november', 'december'
-  ].map((m) => TranslationService.translate(m)).toList();
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
 
   List<RideRequest> get _filteredRides {
     List<RideRequest> filtered = List.from(widget.rides);
@@ -93,16 +92,16 @@ class _AllRidesPageState extends State<AllRidesPage> {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Expanded(
+                  const Expanded(
                     child: Text(
-                      TranslationService.translate('all_requested_rides'),
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.black87),
+                      'All Requested Rides',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.black87),
                     ),
                   ),
                   IconButton(
                     onPressed: _resetFilters,
                     icon: const Icon(Icons.refresh_rounded, color: AppTheme.primaryGreen),
-                    tooltip: TranslationService.translate('reset_filters'),
+                    tooltip: 'Reset Filters',
                   ),
                 ],
               ),
@@ -117,7 +116,7 @@ class _AllRidesPageState extends State<AllRidesPage> {
                   TextField(
                     onChanged: (v) => setState(() => _searchQuery = v),
                     decoration: InputDecoration(
-                      hintText: TranslationService.translate('search_name_address_hint'),
+                      hintText: 'Search name or address...',
                       prefixIcon: const Icon(Icons.search, color: Colors.black26),
                       filled: true,
                       fillColor: Colors.white,
@@ -137,7 +136,7 @@ class _AllRidesPageState extends State<AllRidesPage> {
                         // Date Picker
                         _buildFilterChip(
                           label: _selectedDate == null 
-                            ? TranslationService.translate('select_date') 
+                            ? 'Select Date' 
                             : DateFormat('MMM d, y').format(_selectedDate!),
                           icon: Icons.calendar_today_rounded,
                           onTap: () async {
@@ -155,7 +154,7 @@ class _AllRidesPageState extends State<AllRidesPage> {
                         // Month Picker
                         _buildFilterChip(
                           label: _selectedMonthIndex == null 
-                            ? TranslationService.translate('filter_by_month') 
+                            ? 'Filter by Month' 
                             : _monthNames[_selectedMonthIndex!],
                           icon: Icons.filter_list_rounded,
                           onTap: () {
@@ -182,8 +181,8 @@ class _AllRidesPageState extends State<AllRidesPage> {
                         // Status Filter
                         _buildFilterChip(
                           label: _statusFilter == null 
-                            ? TranslationService.translate('status_label') 
-                            : (_statusFilter == RideStatus.assigned ? TranslationService.translate('assigned') : TranslationService.translate('pending')),
+                            ? 'Status' 
+                            : (_statusFilter == RideStatus.assigned ? 'Assigned' : 'Pending'),
                           icon: Icons.info_outline,
                           onTap: () {
                              setState(() {
@@ -214,7 +213,7 @@ class _AllRidesPageState extends State<AllRidesPage> {
                       children: [
                         Icon(Icons.search_off_rounded, size: 64, color: Colors.black.withValues(alpha: 0.1)),
                         const SizedBox(height: 16),
-                        Text(TranslationService.translate('no_rides_match_filters'), style: const TextStyle(color: Colors.black38, fontWeight: FontWeight.w600)),
+                        const Text('No rides match your filters', style: TextStyle(color: Colors.black38, fontWeight: FontWeight.w600)),
                       ],
                     ),
                   )
@@ -283,8 +282,8 @@ class _AllRidesPageState extends State<AllRidesPage> {
             const SizedBox(height: 4),
             Text('${ride.dateLabel} • ${ride.pickupTime}', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black54)),
             const SizedBox(height: 4),
-            _buildInfoText(TranslationService.translate('from_label'), ride.fromAddress),
-            _buildInfoText(TranslationService.translate('to_label'), ride.toAddress),
+            _buildInfoText('From', ride.fromAddress),
+            _buildInfoText('To', ride.toAddress),
           ],
         ),
         trailing: Container(
@@ -295,8 +294,8 @@ class _AllRidesPageState extends State<AllRidesPage> {
           ),
           child: Text(
             ride.status == RideStatus.assigned 
-                ? TranslationService.translate('assigned') 
-                : TranslationService.translate('pending'),
+                ? 'Assigned' 
+                : 'Pending',
             style: TextStyle(
               color: ride.status == RideStatus.assigned ? AppTheme.primaryGreen : Colors.orange,
               fontWeight: FontWeight.w800,

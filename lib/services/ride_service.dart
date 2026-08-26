@@ -1,101 +1,80 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/ride_request.dart';
 
 class RideService {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final SupabaseClient _supabase = Supabase.instance.client;
 
   // Stream of all rides
   Stream<List<RideRequest>> get ridesStream {
-    return _db.collection('rides').snapshots().map((snapshot) {
-      return snapshot.docs.map((doc) {
-        return RideRequest.fromMap(doc.id, doc.data());
-      }).toList();
+    return _supabase
+        .from('rides')
+        .stream(primaryKey: ['id'])
+        .map((data) {
+      return data.map((map) => RideRequest.fromMap(map['id'].toString(), map)).toList();
     });
   }
 
   // Get rides for a specific user
-  Stream<List<RideRequest>> getMyRides(String uid) {
-    return _db
-        .collection('rides')
-        .where('requesterUid', isEqualTo: uid)
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        return RideRequest.fromMap(doc.id, doc.data());
-      }).toList();
+  Stream<List<RideRequest>> getMyRides(String id) {
+    return _supabase
+        .from('rides')
+        .stream(primaryKey: ['id'])
+        .eq('requester_uid', id)
+        .map((data) {
+      return data.map((map) => RideRequest.fromMap(map['id'].toString(), map)).toList();
     });
   }
 
   // Request a ride
   Future<void> requestRide(RideRequest ride) async {
-    final docRef = _db.collection('rides').doc();
-    await docRef.set(ride.toMap());
-    
-    // Also add to user's requestedRides list if applicable
-    if (ride.requesterUid != null) {
-      await _db.collection('users').doc(ride.requesterUid).update({
-        'requestedRides': FieldValue.arrayUnion([ride.toMap()])
-      });
-    }
+    await _supabase.from('rides').insert(_toSnakeCase(ride.toMap()));
   }
 
   // Update a ride
   Future<void> updateRide(String rideId, RideRequest ride) async {
-    await _db.collection('rides').doc(rideId).update(ride.toMap());
+    await _supabase.from('rides').update(_toSnakeCase(ride.toMap())).eq('id', rideId);
   }
 
   // Accept a ride
-  Future<void> acceptRide(String rideId, String driverName, String driverPhone, String driverUid) async {
-    final batch = _db.batch();
-    
-    final rideRef = _db.collection('rides').doc(rideId);
-    batch.update(rideRef, {
+  Future<void> acceptRide(String rideId, String driverName, String driverPhone, String driverId) async {
+    await _supabase.from('rides').update({
       'status': 'assigned',
-      'driverName': driverName,
-      'driverPhone': driverPhone,
-      'driverUid': driverUid,
-    });
-
-    final statsRef = _db.collection('stats').doc('global');
-    batch.set(statsRef, {
-      'totalRidesGiven': FieldValue.increment(1),
-    }, SetOptions(merge: true));
-
-    await batch.commit();
+      'driver_name': driverName,
+      'driver_phone': driverPhone,
+      'driver_uid': driverId,
+    }).eq('id', rideId);
   }
 
   // Withdraw acceptance of a ride
   Future<void> unacceptRide(String rideId) async {
-    final batch = _db.batch();
-    
-    final rideRef = _db.collection('rides').doc(rideId);
-    batch.update(rideRef, {
+    await _supabase.from('rides').update({
       'status': 'unassigned',
-      'driverName': FieldValue.delete(),
-      'driverPhone': FieldValue.delete(),
-      'driverUid': FieldValue.delete(),
-    });
-
-    final statsRef = _db.collection('stats').doc('global');
-    batch.set(statsRef, {
-      'totalRidesGiven': FieldValue.increment(-1),
-    }, SetOptions(merge: true));
-
-    await batch.commit();
+      'driver_name': null,
+      'driver_phone': null,
+      'driver_uid': null,
+    }).eq('id', rideId);
   }
 
   // Cancel a ride
-  Future<void> cancelRide(String rideId, String? requesterUid) async {
-    final batch = _db.batch();
-    
-    // Delete from rides collection
-    final rideRef = _db.collection('rides').doc(rideId);
-    batch.delete(rideRef);
+  Future<void> cancelRide(String rideId, String? requesterId) async {
+    await _supabase.from('rides').delete().eq('id', rideId);
+  }
 
-    // Note: Since requestedRides in user doc is an array of maps, 
-    // it's cleaner to just fetch it on demand from the rides collection 
-    // rather than keeping a duplicated list in the user doc that needs sync.
-    
-    await batch.commit();
+  // Helper to map camelCase Dart map to snake_case Postgres columns
+  Map<String, dynamic> _toSnakeCase(Map<String, dynamic> map) {
+    final snakeMap = <String, dynamic>{};
+    map.forEach((key, value) {
+      // Manual mapping for known keys that don't follow simple camelCase to snake_case
+      String newKey;
+      if (key == 'driverUid') {
+        newKey = 'driver_uid';
+      } else if (key == 'requesterUid') {
+        newKey = 'requester_uid';
+      } else {
+        newKey = key.replaceAllMapped(RegExp(r'[A-Z]'), (match) => '_${match.group(0)!.toLowerCase()}');
+      }
+      snakeMap[newKey] = value;
+    });
+    return snakeMap;
   }
 }

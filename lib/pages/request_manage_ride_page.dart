@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../theme/app_theme.dart';
-import '../data/translations.dart';
 import '../services/ride_service.dart';
 import '../services/auth_service.dart';
 import '../models/ride_request.dart';
@@ -125,7 +124,7 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
         phone: _phoneController.text,
         reason: _reasonController.text,
         status: widget.rideToEdit?.status ?? RideStatus.unassigned,
-        requesterUid: widget.rideToEdit?.requesterUid ?? currentUser?.uid,
+        requesterUid: widget.rideToEdit?.requesterUid ?? currentUser?.id,
         driverName: widget.rideToEdit?.driverName,
         driverPhone: widget.rideToEdit?.driverPhone,
         departureLocation: widget.rideToEdit?.departureLocation ?? LatLng(
@@ -150,8 +149,8 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(widget.rideToEdit != null 
-                ? TranslationService.translate('ride_updated_success') 
-                : TranslationService.translate('ride_submitted')),
+                ? 'Ride updated successfully' 
+                : 'Ride request submitted successfully.'),
             behavior: SnackBarBehavior.floating,
             backgroundColor: AppTheme.primaryGreen,
           ),
@@ -166,194 +165,189 @@ class _RequestManageRidePageState extends State<RequestManageRidePage> {
   Widget build(BuildContext context) {
     final bool isEditing = widget.rideToEdit != null;
 
-    return ValueListenableBuilder(
-      valueListenable: TranslationService.currentLanguage,
-      builder: (context, lang, _) {
-        return Scaffold(
-          backgroundColor: AppTheme.background,
-          body: SafeArea(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                await Future.delayed(const Duration(milliseconds: 800));
-              },
-              color: AppTheme.primaryGreen,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-                            style: IconButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
+    return Scaffold(
+      backgroundColor: AppTheme.background,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            await Future.delayed(const Duration(milliseconds: 800));
+          },
+          color: AppTheme.primaryGreen,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              isEditing ? TranslationService.translate('edit_ride_title') : TranslationService.translate('request_ride_title'),
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.black87,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          isEditing ? 'Edit Ride' : 'Request a Ride',
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.black87,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
-                    Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
+                Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
+                        _buildFormSection(
+                          title: 'Personal Details',
                           children: [
-                            _buildFormSection(
-                              title: TranslationService.translate('personal_details'),
-                              children: [
-                                _buildModernField(
-                                  label: TranslationService.translate('full_name'),
-                                  controller: _nameController,
-                                  icon: Icons.person_outline,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildModernField(
-                                  label: TranslationService.translate('phone_number'),
-                                  controller: _phoneController,
-                                  icon: Icons.phone_outlined,
-                                  keyboardType: TextInputType.phone,
-                                  formatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                    LengthLimitingTextInputFormatter(10), // Limit to 10 digits
-                                    _PhoneNumberFormatter(),
-                                  ],
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) return 'Required';
-                                    if (value.length < 12) return 'Not a valid phone number';
-                                    return null;
-                                  },
-                                ),
-                              ],
+                            _buildModernField(
+                              label: 'Full Name',
+                              controller: _nameController,
+                              icon: Icons.person_outline,
                             ),
-                            const SizedBox(height: 24),
-
-                            _buildFormSection(
-                              title: TranslationService.translate('ride_details'),
-                              children: [
-                                GestureDetector(
-                                  onTap: _selectDate,
-                                  child: AbsorbPointer(
-                                    child: _buildModernField(
-                                      label: TranslationService.translate('ride_date'),
-                                      controller: _dateController,
-                                      icon: Icons.calendar_today_outlined,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                GestureDetector(
-                                  onTap: () => _selectTime(_pickupTimeController),
-                                  child: AbsorbPointer(
-                                    child: _buildModernField(
-                                      label: TranslationService.translate('pickup_time'),
-                                      controller: _pickupTimeController,
-                                      icon: Icons.access_time,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                _buildModernField(
-                                  label: TranslationService.translate('departure_address'),
-                                  controller: _fromController,
-                                  icon: Icons.circle_outlined,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildModernField(
-                                  label: TranslationService.translate('arrival_address'),
-                                  controller: _toController,
-                                  icon: Icons.location_on_outlined,
-                                ),
+                            const SizedBox(height: 16),
+                            _buildModernField(
+                              label: 'Phone Number',
+                              controller: _phoneController,
+                              icon: Icons.phone_outlined,
+                              keyboardType: TextInputType.phone,
+                              formatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(10), // Limit to 10 digits
+                                _PhoneNumberFormatter(),
                               ],
+                              validator: (value) {
+                                if (value == null || value.isEmpty) return 'Required';
+                                if (value.length < 12) return 'Not a valid phone number';
+                                return null;
+                              },
                             ),
-                            const SizedBox(height: 24),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
 
-                            _buildFormSection(
-                              title: TranslationService.translate('preferences_label'),
-                              children: [
-                                _buildModernField(
-                                  label: TranslationService.translate('reason_for_ride'),
-                                  controller: _reasonController,
-                                  icon: Icons.help_outline,
+                        _buildFormSection(
+                          title: 'Ride Details',
+                          children: [
+                            GestureDetector(
+                              onTap: _selectDate,
+                              child: AbsorbPointer(
+                                child: _buildModernField(
+                                  label: 'Date of ride (M/D/Y)',
+                                  controller: _dateController,
+                                  icon: Icons.calendar_today_outlined,
                                 ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 40),
-
-                            SizedBox(
-                              width: double.infinity,
-                              height: 56,
-                              child: ElevatedButton(
-                                onPressed: _isSubmitting ? null : _handleSubmit,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.primaryGreen,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  elevation: 0,
-                                ),
-                                child: _isSubmitting 
-                                  ? const CircularProgressIndicator(color: Colors.white)
-                                  : Text(
-                                      isEditing ? TranslationService.translate('save_changes') : TranslationService.translate('submit_request'),
-                                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                                    ),
                               ),
                             ),
                             const SizedBox(height: 16),
-                            if (!isEditing)
-                              TextButton.icon(
-                                onPressed: () {
-                                  _formKey.currentState?.reset();
-                                  _dateController.clear();
-                                  _pickupTimeController.clear();
-                                  _nameController.clear();
-                                  _phoneController.clear();
-                                  _fromController.clear();
-                                  _toController.clear();
-                                  _reasonController.clear();
-                                },
-                                icon: const Icon(Icons.refresh_rounded, color: Colors.black45),
-                                label: Text(
-                                  TranslationService.translate('clear_form'),
-                                  style: const TextStyle(color: Colors.black45, fontWeight: FontWeight.w600),
+                            GestureDetector(
+                              onTap: () => _selectTime(_pickupTimeController),
+                              child: AbsorbPointer(
+                                child: _buildModernField(
+                                  label: 'Pickup Time',
+                                  controller: _pickupTimeController,
+                                  icon: Icons.access_time,
                                 ),
                               ),
-                            const SizedBox(height: 24),
+                            ),
+                            const SizedBox(height: 16),
+                            _buildModernField(
+                              label: 'Departure Address',
+                              controller: _fromController,
+                              icon: Icons.circle_outlined,
+                            ),
+                            const SizedBox(height: 16),
+                            _buildModernField(
+                              label: 'Arrival Address',
+                              controller: _toController,
+                              icon: Icons.location_on_outlined,
+                            ),
                           ],
                         ),
-                      ),
+                        const SizedBox(height: 24),
+
+                        _buildFormSection(
+                          title: 'Preferences',
+                          children: [
+                            _buildModernField(
+                              label: 'Reason For Ride',
+                              controller: _reasonController,
+                              icon: Icons.help_outline,
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 40),
+
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: ElevatedButton(
+                            onPressed: _isSubmitting ? null : _handleSubmit,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryGreen,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: _isSubmitting 
+                              ? const CircularProgressIndicator(color: Colors.white)
+                              : Text(
+                                  isEditing ? 'Save Changes' : 'Submit Request',
+                                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                                ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        if (!isEditing)
+                          TextButton.icon(
+                            onPressed: () {
+                              _formKey.currentState?.reset();
+                              _dateController.clear();
+                              _pickupTimeController.clear();
+                              _nameController.clear();
+                              _phoneController.clear();
+                              _fromController.clear();
+                              _toController.clear();
+                              _reasonController.clear();
+                            },
+                            icon: const Icon(Icons.refresh_rounded, color: Colors.black45),
+                            label: const Text(
+                              'Clear Form',
+                              style: TextStyle(color: Colors.black45, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        const SizedBox(height: 24),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 

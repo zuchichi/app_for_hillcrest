@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../data/translations.dart';
 import '../services/ride_service.dart';
 import '../services/auth_service.dart';
 import '../models/ride_request.dart';
@@ -11,8 +10,7 @@ class MyRidesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final uid = AuthService().currentUser?.uid ?? '';
-    final rideService = RideService();
+    final id = AuthService().currentUser?.id ?? '';
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -28,21 +26,14 @@ class MyRidesPage extends StatelessWidget {
                     icon: const Icon(Icons.arrow_back_ios_new, size: 20),
                     style: IconButton.styleFrom(
                       backgroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Expanded(
+                  const Expanded(
                     child: Text(
-                      TranslationService.translate('my_rides'),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.black87,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                      'My Rides',
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.black87),
                     ),
                   ),
                 ],
@@ -50,35 +41,56 @@ class MyRidesPage extends StatelessWidget {
             ),
             Expanded(
               child: StreamBuilder<List<RideRequest>>(
-                stream: rideService.getMyRides(uid),
+                stream: RideService().getMyRides(id),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.directions_car_outlined, size: 64, color: Colors.black12),
-                          const SizedBox(height: 16),
-                          Text(
-                            TranslationService.translate('no_rides_requested_yet'),
-                            style: const TextStyle(color: Colors.black38, fontSize: 16, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
+
+                  final rides = snapshot.data ?? [];
+
+                  if (rides.isEmpty) {
+                    return const Center(
+                      child: Text('No rides requested yet', style: TextStyle(color: Colors.black38)),
                     );
                   }
-
-                  final rides = snapshot.data!;
 
                   return ListView.builder(
                     padding: const EdgeInsets.all(24),
                     itemCount: rides.length,
                     itemBuilder: (context, index) {
                       final ride = rides[index];
-                      return _buildRideCard(context, ride);
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
+                        ),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.all(16),
+                          title: Text(ride.participantName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${ride.dateLabel} - ${ride.pickupTime}'),
+                              Text('To: ${ride.toAddress}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ],
+                          ),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: (ride.status == RideStatus.assigned ? AppTheme.primaryGreen : Colors.orange).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              ride.status == RideStatus.assigned ? 'Assigned' : 'Pending',
+                              style: TextStyle(color: ride.status == RideStatus.assigned ? AppTheme.primaryGreen : Colors.orange, fontWeight: FontWeight.w800, fontSize: 11),
+                            ),
+                          ),
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideDetailsPage(ride: ride))),
+                        ),
+                      );
                     },
                   );
                 },
@@ -86,59 +98,6 @@ class MyRidesPage extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildRideCard(BuildContext context, RideRequest ride) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-          )
-        ],
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(20),
-        title: Text(
-          ride.dateLabel,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text('${TranslationService.translate('to_label')}: ${ride.toAddress}', maxLines: 1, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: (ride.status == RideStatus.assigned ? AppTheme.primaryGreen : Colors.orange).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                ride.status == RideStatus.assigned ? TranslationService.translate('assigned') : TranslationService.translate('pending'),
-                style: TextStyle(
-                  color: ride.status == RideStatus.assigned ? AppTheme.primaryGreen : Colors.orange,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => RideDetailsPage(ride: ride)),
-          );
-        },
       ),
     );
   }

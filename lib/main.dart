@@ -1,40 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, debugPrint, TargetPlatform;
-import 'firebase_options.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'services/notification_service.dart';
 
 import 'app.dart';
 
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  // Handle background messages here if needed
-  await Firebase.initializeApp();
-}
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  bool firebaseAvailable = false;
-  
-  // Guard against Linux which isn't configured in firebase_options.dart
-  final bool isUnsupportedDesktop = !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
+  // Initialize Supabase
+  await Supabase.initialize(
+    url: 'https://mxjkkufqypzobcarknyy.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14amtrdWZxeXB6b2JjYXJrbnl5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc3MDk4MjMsImV4cCI6MjEwMzI4NTgyM30.C1IW47t3Or_DVwRvRt50W44xwZntPdG7eEAGvkpYZNg',
+  );
 
-  if (!isUnsupportedDesktop) {
-    try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-      firebaseAvailable = true;
-      
-      // Initialize notifications
-      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-      await NotificationService.initialize();
+  // Initialize notifications
+  await NotificationService.initialize();
 
-    } catch (e) {
-      debugPrint("Firebase initialization failed: $e");
-    }
-  }
-
-  runApp(HillcrestRidesApp(firebaseAvailable: firebaseAvailable));
+  runApp(const HillcrestRidesApp());
 }

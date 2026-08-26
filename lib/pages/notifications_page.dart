@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
-import '../data/translations.dart';
 import 'package:intl/intl.dart';
 
 class NotificationsPage extends StatefulWidget {
@@ -16,13 +15,13 @@ class NotificationsPage extends StatefulWidget {
 class _NotificationsPageState extends State<NotificationsPage> {
   final AuthService _authService = AuthService();
   bool _isAdmin = false;
-  String _currentUid = '';
+  String _currentId = '';
   StreamSubscription? _userSub;
 
   @override
   void initState() {
     super.initState();
-    _currentUid = _authService.currentUser?.uid ?? '';
+    _currentId = _authService.currentUser?.id ?? '';
     _userSub = _authService.userModelStream.listen((user) {
       if (mounted && user != null) {
         setState(() {
@@ -40,106 +39,95 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: TranslationService.currentLanguage,
-      builder: (context, lang, _) {
-        return Scaffold(
-          backgroundColor: AppTheme.background,
-          appBar: AppBar(
-            title: Text(
-              TranslationService.translate('notifications_title'),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
-            elevation: 0,
-            centerTitle: true,
-          ),
-          body: StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('broadcasts')
-                .orderBy('timestamp', descending: true)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
+    return Scaffold(
+      backgroundColor: AppTheme.background,
+      appBar: AppBar(
+        title: const Text(
+          'Notifications',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        elevation: 0,
+        centerTitle: true,
+      ),
+      body: StreamBuilder<List<Map<String, dynamic>>>(
+        stream: Supabase.instance.client
+            .from('broadcasts')
+            .stream(primaryKey: ['id'])
+            .order('timestamp', ascending: false),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-              if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                return Center(
-                  child: Text(
-                    TranslationService.translate('no_notifications'),
-                    style: const TextStyle(color: Colors.grey),
-                  ),
-                );
-              }
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(
+              child: Text(
+                'No notifications yet',
+                style: TextStyle(color: Colors.grey),
+              ),
+            );
+          }
 
-              final now = DateTime.now();
-              final weekAgo = now.subtract(const Duration(days: 7));
-              final thirtyDaysAgo = now.subtract(const Duration(days: 30));
+          final now = DateTime.now();
+          final weekAgo = now.subtract(const Duration(days: 7));
+          final thirtyDaysAgo = now.subtract(const Duration(days: 30));
 
-              final thisWeek = <QueryDocumentSnapshot>[];
-              final thisMonth = <QueryDocumentSnapshot>[];
-              final archive = <QueryDocumentSnapshot>[];
+          final thisWeek = <Map<String, dynamic>>[];
+          final thisMonth = <Map<String, dynamic>>[];
+          final archive = <Map<String, dynamic>>[];
 
-              for (var doc in snapshot.data!.docs) {
-                final data = doc.data() as Map<String, dynamic>;
-                final timestamp = data['timestamp'] as Timestamp?;
-                final targetUid = data['targetUid'];
-                final isAdminOnly = data['isAdminOnly'] ?? false;
+          for (var data in snapshot.data!) {
+            final targetUid = data['target_uid'];
+            final isAdminOnly = data['is_admin_only'] ?? false;
 
-                // Visibility filter
-                bool isMe = (targetUid != null && targetUid == _currentUid);
-                bool isGlobal = (targetUid == null);
-                bool canSeeAdmin = isAdminOnly && (_isAdmin || isMe);
-                bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
+            // Visibility filter
+            bool isMe = (targetUid != null && targetUid == _currentId);
+            bool isGlobal = (targetUid == null);
+            bool canSeeAdmin = isAdminOnly && (_isAdmin || isMe);
+            bool canSeeRegular = !isAdminOnly && (isGlobal || isMe);
 
-                if (!(canSeeAdmin || canSeeRegular)) continue;
+            if (!(canSeeAdmin || canSeeRegular)) continue;
 
-                if (timestamp == null) {
-                  thisWeek.add(doc);
-                  continue;
-                }
-                final date = timestamp.toDate();
-                if (date.isAfter(weekAgo)) {
-                  thisWeek.add(doc);
-                } else if (date.isAfter(thirtyDaysAgo)) {
-                  thisMonth.add(doc);
-                } else {
-                  archive.add(doc);
-                }
-              }
+            final date = DateTime.parse(data['timestamp']);
+            if (date.isAfter(weekAgo)) {
+              thisWeek.add(data);
+            } else if (date.isAfter(thirtyDaysAgo)) {
+              thisMonth.add(data);
+            } else {
+              archive.add(data);
+            }
+          }
 
-              return RefreshIndicator(
-                onRefresh: () async {
-                  await Future.delayed(const Duration(milliseconds: 800));
-                },
-                color: AppTheme.primaryGreen,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  slivers: [
-                    if (thisWeek.isNotEmpty) ...[
-                      _buildSectionHeader(TranslationService.translate('this_week')),
-                      _buildNotificationList(thisWeek),
-                    ],
-                    if (thisMonth.isNotEmpty) ...[
-                      _buildSectionHeader(TranslationService.translate('earlier_this_month')),
-                      _buildNotificationList(thisMonth),
-                    ],
-                    if (archive.isNotEmpty) ...[
-                      _buildSectionHeader(TranslationService.translate('archive_older_30')),
-                      _buildNotificationList(archive),
-                    ],
-                    const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
-                  ],
-                ),
-              );
+          return RefreshIndicator(
+            onRefresh: () async {
+              await Future.delayed(const Duration(milliseconds: 800));
             },
-          ),
-        );
-      },
+            color: AppTheme.primaryGreen,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              slivers: [
+                if (thisWeek.isNotEmpty) ...[
+                  _buildSectionHeader('This Week'),
+                  _buildNotificationList(thisWeek),
+                ],
+                if (thisMonth.isNotEmpty) ...[
+                  _buildSectionHeader('Earlier this Month'),
+                  _buildNotificationList(thisMonth),
+                ],
+                if (archive.isNotEmpty) ...[
+                  _buildSectionHeader('Archive (Older than 30 days)'),
+                  _buildNotificationList(archive),
+                ],
+                const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -196,9 +184,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(
-              TranslationService.translate('close_btn'),
-              style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
+            child: const Text(
+              'Close',
+              style: TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -206,19 +194,52 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
   }
 
-  Widget _buildNotificationList(List<QueryDocumentSnapshot> docs) {
+  Widget _buildNotificationList(List<Map<String, dynamic>> items) {
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
           (context, index) {
-            final data = docs[index].data() as Map<String, dynamic>;
-            final title = TranslationService.parseAndTranslate(data['title'] ?? 'announcement_label');
-            final message = TranslationService.parseAndTranslate(data['message'] ?? '');
-            final timestamp = (data['timestamp'] as Timestamp?)?.toDate();
-            final timeStr = timestamp != null
-                ? DateFormat('MMM d, h:mm a').format(timestamp)
-                : '';
+            final data = items[index];
+            
+            final String rawTitle = data['title'] ?? 'Announcement';
+            final String rawMessage = data['message'] ?? '';
+            
+            String title = rawTitle;
+            String message = rawMessage;
+
+            if (rawTitle.contains('|')) {
+               title = rawTitle.split('|')[0];
+               if (title == 'ride_community_update_title') title = 'Ride Community Update';
+               if (title == 'your_ride_is_ready_title') title = 'Your Ride is Ready!';
+               if (title == 'driver_update_cancelled_title') title = 'Driver Update: Cancelled';
+            } else {
+               if (title == 'announcement_label') title = 'Announcement';
+            }
+
+            if (rawMessage.contains('|')) {
+               final parts = rawMessage.split('|');
+               final key = parts[0];
+               final paramsStr = parts[1];
+               final Map<String, String> params = {};
+               for (var pair in paramsStr.split(';')) {
+                 if (pair.contains(':')) {
+                   final p = pair.split(':');
+                   params[p[0]] = p[1];
+                 }
+               }
+               
+               if (key == 'ride_community_update_msg') {
+                 message = 'Good news! The ride for ${params['participant']} on ${params['date']} has been claimed by a volunteer driver.';
+               } else if (key == 'your_ride_is_ready_msg') {
+                 message = 'Your ride request for ${params['date']} has been accepted by ${params['driver']}. They will contact you at ${params['phone']}.';
+               } else if (key == 'driver_withdrawn_msg') {
+                 message = 'Sorry, the driver who accepted your ride on ${params['date']} has cancelled. Your request is now back to pending.';
+               }
+            }
+
+            final date = DateTime.parse(data['timestamp']);
+            final timeStr = DateFormat('MMM d, h:mm a').format(date);
 
             return GestureDetector(
               onTap: () => _showDetailDialog(context, title, message, timeStr),
@@ -278,7 +299,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               ),
             );
           },
-          childCount: docs.length,
+          childCount: items.length,
         ),
       ),
     );

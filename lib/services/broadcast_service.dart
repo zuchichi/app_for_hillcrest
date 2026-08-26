@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class BroadcastService {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final SupabaseClient _supabase = Supabase.instance.client;
 
   // Send a broadcast message (can be global or targeted)
   Future<String?> sendBroadcast({
@@ -12,13 +12,12 @@ class BroadcastService {
     bool isAdminOnly = false,
   }) async {
     try {
-      await _db.collection('broadcasts').add({
+      await _supabase.from('broadcasts').insert({
         'title': title,
         'message': message,
-        'senderUid': senderUid,
-        'targetUid': targetUid, // null means global broadcast
-        'isAdminOnly': isAdminOnly,
-        'timestamp': FieldValue.serverTimestamp(),
+        'sender_uid': senderUid,
+        'target_uid': targetUid, // null means global broadcast
+        'is_admin_only': isAdminOnly,
       });
       return null;
     } catch (e) {
@@ -27,11 +26,11 @@ class BroadcastService {
   }
 
   // Stream of latest broadcasts
-  Stream<QuerySnapshot> get latestBroadcasts {
-    return _db
-        .collection('broadcasts')
-        .orderBy('timestamp', descending: true)
-        .limit(1)
-        .snapshots();
+  Stream<List<Map<String, dynamic>>> get latestBroadcasts {
+    return _supabase
+        .from('broadcasts')
+        .stream(primaryKey: ['id'])
+        .order('timestamp', ascending: false)
+        .limit(1);
   }
 }

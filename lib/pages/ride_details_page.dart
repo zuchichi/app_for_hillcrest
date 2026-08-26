@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:confetti/confetti.dart';
 import '../models/ride_request.dart';
 import '../models/user_model.dart';
@@ -7,7 +7,6 @@ import '../theme/app_theme.dart';
 import '../services/ride_service.dart';
 import '../services/auth_service.dart';
 import '../services/broadcast_service.dart';
-import '../data/translations.dart';
 import 'request_manage_ride_page.dart';
 
 class RideDetailsPage extends StatefulWidget {
@@ -45,31 +44,31 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
     setState(() => _isAccepting = true);
 
     final userModel = await _authService.userModelStream.first;
-    final driverName = userModel?.fullName ?? TranslationService.translate('driver');
-    final driverUid = userModel?.uid ?? '';
+    final driverName = userModel?.fullName ?? 'Hillcrest Driver';
+    final driverId = userModel?.id ?? '';
     const driverPhone = '816-555-0199';
 
-    await _rideService.acceptRide(widget.ride.id, driverName, driverPhone, driverUid);
+    await _rideService.acceptRide(widget.ride.id, driverName, driverPhone, driverId);
 
-    final currentUid = _authService.currentUser?.uid ?? '';
-    final requesterUid = widget.ride.requesterUid;
+    final currentId = _authService.currentUser?.id ?? '';
+    final requesterId = widget.ride.requesterUid;
     final participant = widget.ride.participantName;
 
     // 1. Public Broadcast (Everyone sees this)
     await _broadcastService.sendBroadcast(
-      title: 'ride_community_update_title',
-      message: 'ride_community_update_msg|participant:$participant;date:${widget.ride.dateLabel}',
-      senderUid: currentUid,
+      title: 'Ride Community Update',
+      message: 'Good news! The ride for $participant on ${widget.ride.dateLabel} has been claimed by a volunteer driver.',
+      senderUid: currentId,
       targetUid: null, // Global
     );
 
     // 2. Targeted: Requester (The person who needs the ride)
-    if (requesterUid != null) {
+    if (requesterId != null) {
       await _broadcastService.sendBroadcast(
-        title: 'your_ride_is_ready_title',
-        message: 'your_ride_is_ready_msg|date:${widget.ride.dateLabel};driver:$driverName;phone:$driverPhone',
-        senderUid: currentUid,
-        targetUid: requesterUid,
+        title: 'Your Ride is Ready!',
+        message: 'Your ride request for ${widget.ride.dateLabel} has been accepted by $driverName. They will contact you at $driverPhone.',
+        senderUid: currentId,
+        targetUid: requesterId,
       );
     }
 
@@ -96,12 +95,12 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(TranslationService.translate('withdraw_acceptance_btn'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text('Withdraw Ride', style: TextStyle(fontWeight: FontWeight.w800)),
         content: const Text('Are you sure you want to cancel your commitment to this ride?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(TranslationService.translate('cancel'), style: const TextStyle(color: Colors.black45, fontWeight: FontWeight.bold)),
+            child: const Text('Cancel', style: TextStyle(color: Colors.black45, fontWeight: FontWeight.bold)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -115,19 +114,19 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
 
     setState(() => _isWithdrawing = true);
 
-    final currentUid = _authService.currentUser?.uid ?? '';
-    final requesterUid = widget.ride.requesterUid;
+    final currentId = _authService.currentUser?.id ?? '';
+    final requesterId = widget.ride.requesterUid;
     final date = widget.ride.dateLabel;
 
     await _rideService.unacceptRide(widget.ride.id);
 
     // Notify the requester
-    if (requesterUid != null) {
+    if (requesterId != null) {
       await _broadcastService.sendBroadcast(
-        title: 'driver_update_cancelled_title',
-        message: 'driver_withdrawn_msg|date:$date',
-        senderUid: currentUid,
-        targetUid: requesterUid,
+        title: 'Driver Update: Cancelled',
+        message: 'Sorry, the driver who accepted your ride on $date has cancelled. Your request is now back to pending.',
+        senderUid: currentId,
+        targetUid: requesterId,
       );
     }
 
@@ -149,16 +148,16 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(TranslationService.translate('confirm_cancel_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
-        content: Text(TranslationService.translate('confirm_cancel_msg')),
+        title: const Text('Cancel Ride', style: TextStyle(fontWeight: FontWeight.w800)),
+        content: const Text('Are you sure you want to cancel this ride request? This action cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(TranslationService.translate('keep_it_btn'), style: const TextStyle(color: Colors.black45, fontWeight: FontWeight.bold)),
+            child: const Text('No, Keep It', style: TextStyle(color: Colors.black45, fontWeight: FontWeight.bold)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(TranslationService.translate('yes_cancel_btn'), style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+            child: const Text('Yes, Cancel', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -172,8 +171,8 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(TranslationService.translate('ride_cancelled_success')),
+        const SnackBar(
+          content: Text('Ride request cancelled successfully.'),
           backgroundColor: Colors.redAccent,
           behavior: SnackBarBehavior.floating,
         ),
@@ -188,24 +187,24 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
       stream: _authService.userModelStream,
       builder: (context, userSnapshot) {
         final user = userSnapshot.data;
-        final String currentUid = user?.uid ?? '';
+        final String currentId = user?.id ?? '';
         final String currentUserFullName = user?.fullName ?? '';
         final bool isAdmin = user?.isAdmin ?? false;
         
-        return StreamBuilder<DocumentSnapshot>(
-          stream: FirebaseFirestore.instance.collection('rides').doc(widget.ride.id).snapshots(),
+        return StreamBuilder<List<Map<String, dynamic>>>(
+          stream: Supabase.instance.client.from('rides').stream(primaryKey: ['id']).eq('id', widget.ride.id),
           builder: (context, rideSnapshot) {
-            final rideData = rideSnapshot.data?.data() as Map<String, dynamic>?;
+            final rideData = rideSnapshot.data?.isNotEmpty == true ? rideSnapshot.data!.first : null;
             final ride = rideData != null 
                 ? RideRequest.fromMap(widget.ride.id, rideData) 
                 : widget.ride;
 
-            final bool isMyRide = ride.requesterUid == currentUid;
+            final bool isMyRide = ride.requesterUid == currentId;
             
             // Fallback to name check if UID is missing (for older data)
-            final bool isAcceptedByMe = (ride.driverUid != null && ride.driverUid == currentUid) || 
+            final bool isAcceptedByMe = (ride.driverUid != null && ride.driverUid == currentId) || 
                                        (ride.driverUid == null && ride.driverName != null && ride.driverName == currentUserFullName) ||
-                                       (_locallyAccepted && currentUid.isNotEmpty);
+                                       (_locallyAccepted && currentId.isNotEmpty);
 
             // Hide the button if the ride is already assigned OR if it was just accepted locally
             // OR if the current user is the one who requested it
@@ -233,10 +232,10 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                 ),
                               ),
                               const SizedBox(width: 16),
-                              Expanded(
+                              const Expanded(
                                 child: Text(
-                                  TranslationService.translate('ride_details'),
-                                  style: const TextStyle(
+                                  'Ride Details',
+                                  style: TextStyle(
                                     fontSize: 24,
                                     fontWeight: FontWeight.w800,
                                     color: Colors.black87,
@@ -271,29 +270,29 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _buildInfoSection(TranslationService.translate('participant_label'), ride.participantName, Icons.person_rounded),
+                                _buildInfoSection('Participant', ride.participantName, Icons.person_rounded),
                                 const SizedBox(height: 16),
-                                _buildInfoSection(TranslationService.translate('contact_info_label'), ride.phone, Icons.phone_rounded),
+                                _buildInfoSection('Contact Info', ride.phone, Icons.phone_rounded),
                                 const SizedBox(height: 16),
                                 _buildInfoSection(
-                                  TranslationService.translate('date_time_label'), 
-                                  '${ride.dateLabel}\n${TranslationService.translate('pickup')}: ${ride.pickupTime}', 
+                                  'Date & Time', 
+                                  '${ride.dateLabel}\nPickup: ${ride.pickupTime}', 
                                   Icons.calendar_today_rounded
                                 ),
                                 const SizedBox(height: 16),
-                                _buildInfoSection(TranslationService.translate('route_label'), '${TranslationService.translate('from_label')}: ${ride.fromAddress}\n${TranslationService.translate('to_label')}: ${ride.toAddress}', Icons.map_rounded),
+                                _buildInfoSection('Route', 'From: ${ride.fromAddress}\nTo: ${ride.toAddress}', Icons.map_rounded),
                                 const SizedBox(height: 16),
-                                _buildInfoSection(TranslationService.translate('reason_label'), ride.reason, Icons.help_outline_rounded),
+                                _buildInfoSection('Reason', ride.reason, Icons.help_outline_rounded),
                                 const SizedBox(height: 16),
                                 _buildInfoSection(
-                                  TranslationService.translate('status_label'),
-                                  (_locallyAccepted || ride.status == RideStatus.assigned) ? TranslationService.translate('assigned') : TranslationService.translate('pending'),
+                                  'Status',
+                                  (_locallyAccepted || ride.status == RideStatus.assigned) ? 'Assigned' : 'Pending',
                                   (_locallyAccepted || ride.status == RideStatus.assigned) ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
                                   color: (_locallyAccepted || ride.status == RideStatus.assigned) ? AppTheme.primaryGreen : Colors.orange,
                                 ),
                                 if (_locallyAccepted || ride.status == RideStatus.assigned) ...[
                                   const SizedBox(height: 16),
-                                  _buildInfoSection(TranslationService.translate('driver'), ride.driverName ?? TranslationService.translate('home'), Icons.drive_eta_rounded),
+                                  _buildInfoSection('Hillcrest Driver', ride.driverName ?? 'Home', Icons.drive_eta_rounded),
                                 ],
                                 const SizedBox(height: 40),
                                 if (canAccept)
@@ -310,7 +309,7 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                       ),
                                       child: _isAccepting 
                                         ? const CircularProgressIndicator(color: Colors.white)
-                                        : Text(TranslationService.translate('accept_ride_btn'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                                        : const Text('Accept This Ride', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                                     ),
                                   ),
                                 if (isAcceptedByMe)
@@ -325,9 +324,9 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                       ),
                                       child: _isWithdrawing 
                                         ? const CircularProgressIndicator(color: Colors.redAccent)
-                                        : Text(
-                                            TranslationService.translate('withdraw_acceptance_btn'),
-                                            style: const TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w800),
+                                        : const Text(
+                                            'Cancel Ride',
+                                            style: TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w800),
                                           ),
                                     ),
                                   ),
@@ -344,21 +343,21 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                                       ),
                                       child: _isCancelling 
                                         ? const CircularProgressIndicator(color: Colors.redAccent)
-                                        : Text(
-                                            TranslationService.translate('cancel_my_ride_btn'),
-                                            style: const TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w800),
+                                        : const Text(
+                                            'Cancel My Ride',
+                                            style: TextStyle(color: Colors.redAccent, fontSize: 18, fontWeight: FontWeight.w800),
                                           ),
                                     ),
                                   ),
                                 ],
                                 if (isMyRide && ride.status == RideStatus.unassigned)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 16),
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 16),
                                     child: Center(
                                       child: Text(
-                                        TranslationService.translate('cannot_accept_own_msg'),
+                                        'You cannot accept your own ride.',
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(color: Colors.black45, fontWeight: FontWeight.w500),
+                                        style: TextStyle(color: Colors.black45, fontWeight: FontWeight.w500),
                                       ),
                                     ),
                                   ),

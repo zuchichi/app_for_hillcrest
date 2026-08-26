@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../models/ride_request.dart';
 import '../theme/app_theme.dart';
-import '../data/translations.dart';
 import 'ride_details_page.dart';
 
 class CalendarPage extends StatefulWidget {
@@ -122,10 +121,10 @@ class _CalendarPageState extends State<CalendarPage> {
                       ),
                       children: [
                         const SizedBox(height: 100),
-                        Center(
+                        const Center(
                           child: Text(
-                            TranslationService.translate('no_rides_scheduled_for_day'),
-                            style: const TextStyle(color: Colors.black38, fontWeight: FontWeight.w500),
+                            'No rides scheduled for this day',
+                            style: TextStyle(color: Colors.black38, fontWeight: FontWeight.w500),
                           ),
                         ),
                       ],

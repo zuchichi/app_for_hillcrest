@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme/app_theme.dart';
-import '../data/translations.dart';
 import '../models/ride_request.dart';
 import 'ride_details_page.dart';
 
 class RideHistoryPage extends StatelessWidget {
-  final String title;
-  final Query Function(CollectionReference)? filter;
+  final String? status;
 
-  const RideHistoryPage({super.key, required this.title, this.filter});
+  const RideHistoryPage({super.key, this.status});
 
   @override
   Widget build(BuildContext context) {
-    Query query = FirebaseFirestore.instance.collection('rides');
-    if (filter != null) query = filter!(FirebaseFirestore.instance.collection('rides'));
+    var query = Supabase.instance.client.from('rides').stream(primaryKey: ['id']);
+    if (status != null) {
+       query = query.eq('status', status!);
+    }
+    
+    final String title = status == 'assigned' ? 'Assigned Rides' : (status == 'unassigned' ? 'Pending Rides' : 'All Rides');
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -45,19 +47,19 @@ class RideHistoryPage extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: query.snapshots(),
+              child: StreamBuilder<List<Map<String, dynamic>>>(
+                stream: query,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) return Center(child: Text(TranslationService.translate('no_rides_found')));
+                  if (!snapshot.hasData || snapshot.data!.isEmpty) return const Center(child: Text('No rides found'));
 
-                  final rides = snapshot.data!.docs;
+                  final ridesData = snapshot.data!;
 
                   return ListView.builder(
                     padding: const EdgeInsets.all(24),
-                    itemCount: rides.length,
+                    itemCount: ridesData.length,
                     itemBuilder: (context, index) {
-                      final ride = RideRequest.fromMap(rides[index].id, rides[index].data() as Map<String, dynamic>);
+                      final ride = RideRequest.fromMap(ridesData[index]['id'].toString(), ridesData[index]);
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
@@ -68,7 +70,7 @@ class RideHistoryPage extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: Text('${ride.dateLabel} - ${ride.status == RideStatus.assigned ? TranslationService.translate('assigned') : TranslationService.translate('pending')}'),
+                          subtitle: Text('${ride.dateLabel} - ${ride.status == RideStatus.assigned ? 'Assigned' : 'Pending'}'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RideDetailsPage(ride: ride))),
                         ),

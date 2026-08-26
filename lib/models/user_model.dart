@@ -1,43 +1,39 @@
 class UserModel {
-  final String uid;
+  final String id;
   final String username;
   final String email;
   final String fullName;
   final String selectedLanguage;
   final bool isAdmin;
-  final List<Map<String, dynamic>> requestedRides;
 
   UserModel({
-    required this.uid,
+    required this.id,
     required this.username,
     required this.email,
     required this.fullName,
     required this.selectedLanguage,
     required this.isAdmin,
-    this.requestedRides = const [],
   });
 
   Map<String, dynamic> toMap() {
     return {
-      'uid': uid,
+      'id': id,
       'username': username,
       'email': email,
-      'fullName': fullName,
-      'selectedLanguage': selectedLanguage,
-      'isAdmin': isAdmin,
-      'requestedRides': requestedRides,
+      'full_name': fullName,
+      'selected_language': selectedLanguage,
+      'is_admin': isAdmin,
     };
   }
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
-      uid: map['uid'] ?? '',
+      id: map['id'] ?? '',
       username: map['username'] ?? '',
       email: map['email'] ?? '',
-      fullName: map['fullName'] ?? '',
-      selectedLanguage: map['selectedLanguage'] ?? 'English (US)',
-      isAdmin: map['isAdmin'] ?? false,
-      requestedRides: List<Map<String, dynamic>>.from(map['requestedRides'] ?? []),
+      fullName: map['full_name'] ?? '',
+      selectedLanguage: map['selected_language'] ?? 'English (US)',
+      isAdmin: map['is_admin'] ?? false,
     );
   }
 }
